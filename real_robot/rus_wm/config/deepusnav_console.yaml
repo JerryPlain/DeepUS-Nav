@@ -1,0 +1,274 @@
+us_screen_pub:
+  ros__parameters:
+    probe_type: convex
+    # Empty selects config/screen_cap_config_<probe_type>.yaml from this package.
+    capture_profile: ""
+    output_topic: /frame_grabber/us_img
+    frame_id: ultrasound_frame
+
+deepusnav_console:
+  ros__parameters:
+    ultrasound_topic: /frame_grabber/us_img
+    robot_pose_topic: /fr3/current_pose
+    robot_joint_state_topic: /fr3/joint_states
+    robot_wrench_topic: /fr3/state/external_wrench
+    robot_mode_topic: /fr3/state/mode
+    inference_status_topic: /deepusnav/inference/status
+    atlas_result_topic: /deepusnav/atlas/localisation
+    inference_enable_service: /deepusnav/inference/set_enabled
+
+    jog_command_topic: /deepusnav/operator/jog_command
+    jog_status_topic: /deepusnav/operator/jog_status
+    stop_service: /fr3/operator/stop
+    reset_service: /fr3/operator/reset
+
+    base_frame: fr3_link0
+    tool_frame: fr3_hand_tcp
+    state_timeout_sec: 0.5
+    image_timeout_sec: 1.0
+    default_jog_step_mm: 1.0
+    max_jog_step_mm: 50.0
+    command_cooldown_sec: 0.15
+
+    cbct_directory: ""
+    bag_directory: ~/deepusnav_bags
+    record_topics:
+      - /frame_grabber/us_img
+      - /fr3/current_pose
+      - /fr3/joint_states
+      - /fr3/state/external_wrench
+      - /fr3/state/mode
+      - /deepusnav/inference/status
+      - /deepusnav/inference/action_proposal
+      - /deepusnav/atlas/localisation
+      - /deepusnav/inference/encoder_input
+      - /deepusnav/operator/jog_command
+      - /deepusnav/operator/jog_status
+      - /topic_joint_velocity_controller/target_pose
+
+pose_throttle:
+  ros__parameters:
+    # fr3_state publishes at 100 Hz for the jog adapter's safety timeout. Inference reads
+    # the pose once a tick, and subscribing at 100 Hz to use 1 Hz cost more than half the
+    # encode's budget in executor overhead. Sample and hold at 10 Hz instead: five samples
+    # of margin against the 0.5 s state timeout.
+    input_topic: /fr3/current_pose
+    output_topic: /fr3/current_pose_throttled
+    rate_hz: 10.0
+    input_timeout_sec: 0.5
+
+deepusnav_auto_jog:
+  ros__parameters:
+    # The wire from the planner's proposal to the jog adapter. Starts DISARMED; arm with
+    #   ros2 service call /deepusnav/auto/set_armed std_srvs/srv/SetBool "{data: true}"
+    # and the same call with false stops it. It sends one jog per inference tick on the
+    # operator's own jog topic, so every guard the jog adapter applies to a human click
+    # applies here unchanged. Depth is never commanded: a plan with a Z component disarms
+    # the loop instead of being clipped.
+    atlas_result_topic: /deepusnav/atlas/localisation
+    inference_status_topic: /deepusnav/inference/status
+    jog_command_topic: /deepusnav/operator/jog_command
+    jog_status_topic: /deepusnav/operator/jog_status
+    status_topic: /deepusnav/auto/status
+    arm_service: /deepusnav/auto/set_armed
+    base_frame: fr3_link0
+    # The first run (10 steps of 1.5 mm, 3 s apart) confirmed the loop moves the arm in
+    # the right direction. This is the full run: the planner's own step (up to 4.2 mm,
+    # so 4.0 here shortens nothing that matters), one step per inference tick, enough
+    # budget to reach L4 from ~100 mm away. All of these can be changed while running:
+    #   ros2 param set /deepusnav_auto_jog max_step_mm 2.0
+    # The closed-loop experiment's own budget: 60 steps per episode, and it runs to that
+    # whatever happens -- USNavEnv sets terminate_on_success False, "their behaviour: run
+    # to timeout", and the retention metric is defined on the steps after the first entry
+    # into the acquisition radius, so an episode that stopped on arrival could not be
+    # scored for it. The travel budget has no analogue there; it is the rig's safety cap
+    # and is set above what 60 steps of 4.24 mm can cover so the step budget binds first.
+    max_steps: 60
+    max_total_travel_mm: 300.0
+    terminate_on_success: false
+    # How far sideways off the pose the run was armed at the probe may be driven before
+    # the lateral component is held; motion back toward that line is always allowed. Run
+    # 20260921_1655 started laterally aligned with L4 and was driven 57 mm off it, which
+    # on a lumbar phantom is off the spine. 0 disables the bound.
+    max_lateral_excursion_mm: 25.0
+    # 1 = the policy's lateral component as planned; 0 holds the probe to its line.
+    lateral_gain: 1.0
+    # Above the 4.243 mm the policy itself can ask for under the 1.5 mm calibration
+    # (action in [-1,1], the reference's ACTION_SCALE of 2 index steps), so the step is
+    # the policy's decision and not this number's. It shrinks its own step within a few
+    # mm of the target. Lower this only to override the policy deliberately -- the run's
+    # json says so when it binds, and the jog adapter's 50 mm ceiling is the real guard.
+    max_step_mm: 4.5
+    min_interval_sec: 1.0
+    stop_within_mm: 20.0        # the atlas target tolerance: "arrived"
+    plan_max_age_sec: 2.5
+    max_depth_step_mm: 0.0
+    max_rejections: 3
+
+deepusnav_jog_adapter:
+  ros__parameters:
+    robot_pose_topic: /fr3/current_pose
+    jog_command_topic: /deepusnav/operator/jog_command
+    target_pose_topic: /topic_joint_velocity_controller/target_pose
+    status_topic: /deepusnav/operator/jog_status
+
+    # The controller interprets every target PoseStamped in the robot base frame.
+    base_frame: fr3_link0
+    tool_frame: fr3_hand_tcp
+
+    # Guard every relative request before converting it to an absolute pose target.
+    pose_timeout_sec: 0.5
+    command_timeout_sec: 0.5
+    max_jog_step_mm: 50.0
+    min_command_interval_sec: 0.15
+    require_controller_subscriber: true
+
+    # Validate these conservative deployment bounds on the physical phantom setup.
+    workspace_min_xyz_m: [-0.8, -0.8, 0.05]
+    workspace_max_xyz_m: [0.8, 0.8, 1.0]
+    # How far from the base the TCP may be sent; 0 = no limit, and off is the default:
+    # it is the operator's arm to drive. Beyond ~0.72 m an FR3 is near full extension and
+    # cannot follow radially (measured 2026-09-21: 3 % radial at 0.78 m, every jog still
+    # reported accepted), so set this to 0.72 to have that refused instead. Left off, the
+    # reach is still reported in every jog status and the auto-jog loop still stops a run
+    # whose steps come back short.
+    max_reach_m: 0.0
+
+deepusnav_inference:
+  ros__parameters:
+    # The DeepUS-Nav checkout that holds the checkpoints and the atlas assets. Empty uses
+    # $DEEPUSNAV_ROOT, else ~/deepusnav. Relative asset paths below resolve against it.
+    deepusnav_root: ""
+    # dino | vjepa | atlas | dino_atlas | vjepa_atlas | custom (the launch file's
+    # `model:=` argument sets this)
+    model_profile: atlas
+    # Empty uses the checkpoint selected by model_profile.
+    checkpoint_path: ""
+    # Optional. When empty, the node runs checkpoint/latency health inference only.
+    # With a grayscale target image, it also publishes a greedy policy-space proposal.
+    goal_image_path: ""
+    # ---- the DINO-WM world-model route ----------------------------------------------
+    # Two checkpoints, one recipe. Both are DINO-WM (4 frames, 256 patches, MSE,
+    # normalize_reps off); they differ only in the frozen encoder underneath:
+    #   model:=vjepa -> vjepa2_dino_wm_main.pt, encoder vjepa2_vitl,   feature 1024
+    #   model:=dino  -> dinov2_dino_wm_main.pt, encoder dinov2_vits14, feature 384
+    # Everything else about a run -- the loop, its guards and budgets, the rectified
+    # picture, the recording and the scoring -- is the same as an atlas run; only the
+    # planner and its goal change, and both follow the simulated world-model runs
+    # (scripts/experiments/run_closed_loop.py, planner.py).
+    #   wm_goal: atlas_appearance -- the deployable goal, `atlas_goal_image`: distance in
+    #            the bank's pooled feature space to the k nearest of the 1,998 bank frames
+    #            within 15 mm of the population L4. Pooled from vjepa2_vitl features and
+    #            16 x 1024 = 16384-d, so it fits model:=vjepa only; model:=dino pools to
+    #            16 x 384 = 6144-d and the node refuses it at start-up with the reason.
+    #            image -- `image_goal`: one picture, from goal_image_path. In simulation
+    #            that picture is rendered from the patient's own CT, which makes it the
+    #            ORACLE protocol; on the rig it is a frame the operator took at L4. An
+    #            upper bound, recorded as such.
+    #   wm_planner: cem -- MPC around CEM with DINO-WM's constants, the main rows.
+    #               greedy -- LookAheadPolicy, 8 candidates (the no-op and 7 uniform random
+    #                 actions), the one-step variant.
+    wm_goal: atlas_appearance
+    atlas_goal_feats_path: checkpoints/robot/atlas/goal_feats_15mm.npy
+    wm_goal_k: 5
+    wm_planner: cem
+    wm_horizon: 5
+    wm_num_samples: 300
+    wm_opt_steps: 10
+    wm_topk: 30
+    wm_var_scale: 1.0
+    wm_n_taken_actions: 5
+    wm_momentum: 0.0
+    wm_chunk: 100
+    wm_seed: 0
+    wm_candidates: 8
+    device: cuda
+
+    # Population Atlas: frozen V-JEPA2 visual features -> metric embedding ->
+    # k-nearest training-frame coordinates in the spine_cpr canonical frame.
+    # Used only with model_profile=custom. Named profiles decide this automatically.
+    atlas_enabled: false
+    atlas_index_path: checkpoints/robot/atlas/vjepa2_vitl__grid4x4__metric.pt
+    atlas_target_path: checkpoints/robot/atlas/target_spine_cpr.json
+    atlas_result_topic: /deepusnav/atlas/localisation
+    atlas_k: 8
+    atlas_target_tolerance_mm: 20.0
+
+    # The retrieval belief: single-frame posteriors folded along the probe's own odometry,
+    # which is what the deployable controller plans on. The single-frame
+    # localisation alone is its control arm. Needs population_frame.json, whose A carries a
+    # world motion into canonical units.
+    atlas_population_frame_path: checkpoints/robot/atlas/population_frame.json
+    atlas_belief_enabled: true
+    atlas_belief_window: 3
+    atlas_belief_k: 32
+    atlas_belief_h_mm: 10.0
+
+    # none: report the belief, propose nothing. cem: run the CEM search used in simulation.
+    # Neither moves the robot -- action_proposal is not wired to the jog adapter.
+    atlas_planner: cem
+    cem_num_samples: 300
+    cem_opt_steps: 10
+    cem_topk: 30
+    cem_seed: 0
+
+    # The surface motion model, the one calibrated quantity in the loop. These defaults are
+    # SonoGym's isotropic 1.5 mm grid aligned with the robot base axes: a placeholder to be
+    # replaced by a basis measured on the phantom, not a measurement.
+    surface_voxel_mm: 1.5
+    surface_rotation_rpy: [0.0, 0.0, 0.0]
+    surface_depth_per_step_mm: 0.0
+
+    # The calibration. Each is the base-frame displacement, in millimetres, of ONE grid
+    # index step along that anatomical axis -- so jog a known distance along the phantom's
+    # spine, difference the recorded poses, and divide by the number of index steps
+    # (distance / surface_voxel_mm). Both zero means uncalibrated, and the node says so at
+    # start-up. Until they are measured the proposed direction is arbitrary.
+    # Measured 2026-09-20 on the spine phantom, jogging the FR3 in its base frame and
+    # watching the image: base +Y is out-of-plane and carries the probe toward the head,
+    # base +X is in-plane and carries it toward the patient's right, base -Z presses in.
+    # The CT world frame A was fitted in is nibabel RAS+ (+x right, +y anterior, +z
+    # superior; spine_cpr keeps that and runs its z from L5 to L1), so all three signs
+    # match and the map is a proper rotation. One index step is 1.5 mm.
+    surface_lateral_mm: [1.5, 0.0, 0.0]
+    surface_cranio_caudal_mm: [0.0, 1.5, 0.0]
+    surface_depth_mm: [0.0, 0.0, -1.5]
+
+    ultrasound_topic: /frame_grabber/us_img
+    # The throttled relay, not the 100 Hz source; see the pose_throttle
+    # section for why. The jog adapter still reads /fr3/current_pose.
+    robot_pose_topic: /fr3/current_pose_throttled
+    status_topic: /deepusnav/inference/status
+    proposal_topic: /deepusnav/inference/action_proposal
+    enable_service: /deepusnav/inference/set_enabled
+
+    state_timeout_sec: 0.5
+    # A republisher that lost its source keeps sending its last message at full rate, so
+    # arrival time alone cannot tell a live robot from a stuck relay. Observed here: 1 193
+    # poses in twelve seconds with one distinct header stamp among them.
+    pose_stamp_timeout_sec: 2.0
+    # true refuses to run without a live robot. false runs degraded: single-frame
+    # localisation only, belief and planner skipped, and every status line says so. Set it
+    # false for a hand-guided sweep -- programming mode on an FR3 releases FCI, which
+    # freezes the pose, and the sweep test does not need odometry.
+    require_live_pose: true
+    image_timeout_sec: 1.0
+    # The picture itself must change. A scanner in FREEZE keeps the capture card emitting
+    # one frame at full rate, so rate and age stay green while the content is static.
+    image_frozen_timeout_sec: 2.0
+    # The rig's probe is a curved array; the atlas was fitted on SonoGym's linear array
+    # (75 mm wide, 100 mm deep, 0.5 mm/px). rectify_fan resamples the scanner's sector
+    # into that window before the encoder sees it. The fan numbers are pixels of the
+    # cropped frame this node receives and depend on the crop and the scanner's depth
+    # setting: measure them with `python tools/fan_fit.py --probe-radius-mm <R>` (or
+    # --depth-cm) and `--apply` sets them live; paste its yaml here to keep them. All
+    # zeros = not fitted: the raw sector is fed and the status line says RAW FAN.
+    # Fitted 2026-09-21 on the convex crop at a 60 mm probe radius (scanner at ~10 cm).
+    rectify_fan: true
+    fan_apex_px: [445.75, -172.92]
+    fan_face_radius_px: 302.12
+    fan_half_fov_deg: 32.61
+    fan_bottom_radius_px: 830.89
+    fan_mm_per_px: 0.19859
+    fan_lateral_offset_mm: 0.0
+    inference_rate_hz: 1.0

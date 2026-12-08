@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>DeepUS-Nav · interactive demo</title>
+    <meta
+      name="description"
+      content="Replay robotic ultrasound navigation on a patient the models never saw: a representative atlas and a world model, step by step, side by side."
+    />
+    <link rel="stylesheet" href="demo/demo.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <main class="page">
+      <nav class="pills">
+        <a class="pill" href="https://github.com/JerryPlain/DeepUS-Nav">GitHub</a>
+        <span class="pill">Representative atlas vs world model</span>
+        <span class="pill">83 unseen CT patients</span>
+        <span class="pill">Franka FR3</span>
+      </nav>
+      <h1>DeepUS-Nav</h1>
+      <p class="lead">
+        A robotic ultrasound probe has to reach the imaging plane through <b class="gold">L4</b> on a patient it has never seen,
+        from B-mode frames and its own motion alone. Replay one test episode: the <b class="atlas">representative atlas</b> and the
+        <b class="wm">world model</b> start from the same pose, with the same encoder and the same planner. Every pose, image and
+        distance below is a logged step of the closed loop.
+      </p>
+
+      <section class="stage">
+        <div class="view" id="view">
+          <div class="view__status">
+            <span class="tag" id="status">Loading the patient…</span>
+            <span class="tag" id="episode-tag"></span>
+          </div>
+          <p class="view__hint">Drag to turn · scroll to zoom · the gold frame is the target plane through L4</p>
+        </div>
+
+        <div class="side">
+          <div class="frames">
+            <figure class="panel">
+              <figcaption><span class="dot dot--atlas"></span>Representative atlas</figcaption>
+              <canvas class="frame" id="frame-atlas" width="150" height="200"></canvas>
+              <div class="readout"><b class="atlas" id="err-atlas">–</b><span>to the L4 plane</span></div>
+            </figure>
+            <figure class="panel">
+              <figcaption><span class="dot dot--wm"></span>World model</figcaption>
+              <canvas class="frame" id="frame-wm" width="150" height="200"></canvas>
+              <div class="readout"><b class="wm" id="err-wm">–</b><span>to the L4 plane</span></div>
+            </figure>
+          </div>
+          <figure class="panel chart">
+            <figcaption>Distance to the goal, per step</figcaption>
+            <canvas id="chart"></canvas>
+          </figure>
+        </div>
+      </section>
+
+      <section class="controls">
+        <button type="button" id="play">Play</button>
+        <input type="range" id="step" min="0" max="80" value="0" aria-label="Step" />
+        <output id="step-v">step 0 / 80</output>
+        <label class="toggle">speed
+          <select id="speed">
+            <option value="4">4 steps/s</option>
+            <option value="10" selected>10 steps/s</option>
+            <option value="20">20 steps/s</option>
+          </select>
+        </label>
+        <label class="toggle"><input type="checkbox" id="skin" checked /> skin</label>
+        <label class="toggle"><input type="checkbox" id="planes" checked /> image planes</label>
+        <select id="episode" aria-label="Episode"></select>
+      </section>
+
+      <section class="how">
+        <div class="card">
+          <h2>Two representations, one planner</h2>
+          <ol>
+            <li><b>Frozen V-JEPA 2 encoder.</b> Both controllers read the same frozen features of the current frame.</li>
+            <li>
+              <b class="wm">World model.</b> A predictor imagines the next view for each candidate action; the cost is how far that view is
+              from 1,998 L4 views of other patients.
+            </li>
+            <li>
+              <b class="atlas">Representative atlas.</b> A metric head retrieves the 32 nearest of 90,800 training frames, each labelled with
+              where the probe was in a canonical spine frame; the cost is the expected distance to the population L4 target after the move.
+            </li>
+            <li><b>CEM planner.</b> 300 samples, 10 iterations, one step of at most 3 mm and 0.1 rad.</li>
+          </ol>
+        </div>
+        <div class="card">
+          <h2>On 83 unseen patients</h2>
+          <div class="numbers">
+            <div class="num"><b><span class="atlas">62.7</span> <i>/</i> <span class="wm">30.9</span> %</b><small>end over the target vertebra</small></div>
+            <div class="num"><b><span class="atlas">37.5</span> <i>/</i> <span class="wm">49.5</span></b><small>final error, mm</small></div>
+            <div class="num"><b><span class="atlas">78.3</span> <i>/</i> <span class="wm">71.1</span> %</b><small>stay within 30 mm (dwell@30)</small></div>
+            <div class="num"><b><span class="atlas">1.45</span> <i>/</i> <span class="wm">6.72</span></b><small>seconds per step</small></div>
+          </div>
+          <p class="fine">
+            Patient-level means over three paired 80-step episodes each. Neither controller corrects the lateral offset: the population
+            target itself varies by about 20 mm across patients laterally.
+          </p>
+        </div>
+        <div class="card wide">
+          <h2>On the real robot</h2>
+          <p>
+            Both models, trained only on simulated ultrasound, ran unchanged on a Franka FR3 with a convex probe over a lumbar phantom. Along
+            the spine the <b class="atlas">representative atlas</b> closed 70.3 mm to <b>1.2 mm</b>; the <b class="wm">world model</b>
+            drifted from 95.3 to 178 mm. One run each: a demonstration, not a statistic.
+          </p>
+          <img class="figure" src="assets/real_robot.png" alt="The rig and the two real-robot runs" />
+        </div>
+      </section>
+
+      <footer class="foot">
+        <a href="https://github.com/JerryPlain/DeepUS-Nav">Code on GitHub</a>
+        <span>·</span>
+        <a href="assets/trailer.mp4">Trailer</a>
+        <span>·</span>
+        <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/architecture.md">How it works</a>
+      </footer>
+    </main>
+    <script type="module" src="demo/app.js"></script>
+  </body>
+</html>

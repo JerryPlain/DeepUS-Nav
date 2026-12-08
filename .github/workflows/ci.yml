@@ -1,0 +1,59 @@
+name: tests
+
+# The suite needs neither a GPU, the patient data nor the checkpoints: the simulator is
+# built from fixtures and the heavy paths are exercised on tiny arrays. Torch is installed
+# from the CPU wheel index because several tests import it at module level.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -e ".[dev]" "ruff==0.16.5"
+
+      - name: Lint
+        # The build-stopping set: syntax errors and undefined names. The full style lint
+        # is not clean across the scripts and is not enforced here, so that a red run
+        # always means something is actually broken.
+        run: ruff check . --select E9,F63,F7,F82
+
+      - name: Tests
+        run: pytest -q
+
+  real-robot-package:
+    # The ROS 2 console, checked the way a reader without a robot can check it: the modules
+    # that need rclpy, OpenCV or the ament linters skip themselves (test/conftest.py).
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy pyyaml pytest
+
+      - name: Tests
+        working-directory: real_robot/rus_wm
+        run: PYTHONPATH=. pytest test -q

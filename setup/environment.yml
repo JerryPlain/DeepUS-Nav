@@ -1,0 +1,51 @@
+# The project's own environment. `setup/setup.sh` builds it and everything around it;
+# this file is only the third-party half.
+#
+# Why not `conda env export`: the environment this project was first run in was a shared,
+# general-purpose one with ~200 unrelated packages. Exporting it would hand a user that
+# whole dependency tree and none of the reasons. What is pinned here is instead the set the
+# code actually imports, at the versions the results were produced with.
+#
+# Pins are deliberate, not habit. numpy in particular: `cache_latents.py` reads `.npy`
+# headers through `np.lib.format`, whose private entry points moved between 1.x and 2.x,
+# and a mismatch there fails at the point of reading a 3.5 TB cache rather than at import.
+name: deepusnav
+channels:
+  - conda-forge
+dependencies:
+  # pyproject's requires-python allows 3.10-3.12.
+  - python=3.11
+  - pip
+  - pip:
+      # CUDA 12.9 wheels. Any driver that supports CUDA 12.9 or newer runs these.
+      - --extra-index-url https://download.pytorch.org/whl/cu129
+      - torch==2.9.0+cu129
+
+      # Core: anatomy, reslicing, probe actions, dataset generation.
+      - numpy==2.4.4
+      - scipy==1.17.1
+      - pyyaml==6.0.3
+      - tqdm==4.67.3
+
+      # V-JEPA 2's own dependencies. `third_party/vjepa2` is a source checkout on
+      # PYTHONPATH, not a package, and it imports these itself.
+      - timm==1.0.28
+      - einops==0.8.2
+
+      # Figures and reports.
+      - matplotlib==3.11.1
+
+      # Patient preparation: reading TotalSegmentator cases and meshing the skin surface.
+      # Only `scripts/data/prepare_patients.py` and friends need these, once per patient.
+      - nibabel==5.3.2
+      - SimpleITK==2.4.1
+      - scikit-image==0.25.2
+
+      # Dataset export and the renderer benchmarks.
+      - pyarrow==18.1.0
+      - pillow==12.2.0
+      - huggingface_hub==0.36.2
+      - scikit-learn==1.8.0
+
+      - pytest==8.3.4
+      - ruff==0.8.6

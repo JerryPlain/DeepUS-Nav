@@ -1,0 +1,320 @@
+{
+  "atlas_goal_image": {
+    "n_episodes": 126,
+    "sonogym_final_pos_error_mm": {
+      "mean": 56.13339760249765,
+      "std": 24.1761767699996
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 89.41718641728879,
+      "std": 35.470025630587514
+    },
+    "ours_success@5mm": 0.1111111111111111,
+    "ours_median_steps@5mm": 15.5,
+    "ours_success@10mm": 0.1746031746031746,
+    "ours_median_steps@10mm": 24.0,
+    "ours_success@20mm": 0.30158730158730157,
+    "ours_median_steps@20mm": 24.0,
+    "ours_success@30mm": 0.49206349206349204,
+    "ours_median_steps@30mm": 24.0,
+    "ours_best_pos_error_mm": {
+      "mean": 31.951475993411684,
+      "std": 19.713316784138673
+    },
+    "ours_level_success": 0.3888888888888889,
+    "ours_retention@30mm": 0.7161290322580645,
+    "ours_occupancy@30mm": 0.20340975896531455,
+    "ours_final_within@30mm": 0.12698412698412698,
+    "ours_median_steps_to_hit@30mm": 6.0,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 55.925392771068374,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 89.02161870638169,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 40.80894339128193,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 50.57716823458096,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 72.35698081161037,
+        "success@10mm": 0.0
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 32.110352029549745,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 80.28355445895524,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 47.74094525287671,
+        "success@10mm": 0.0
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 66.37689858306642,
+        "success@10mm": 0.0
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 24.903499815076447,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 70.45162609742681,
+        "success@10mm": 0.0
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 69.5657161648511,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 58.35739691977856,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 66.2267449163459,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 43.465204856459934,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 40.528092807210214,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 67.38538035702105,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 56.34014296470744,
+        "success@10mm": 0.0
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 86.12592528637039,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 77.09091724920938,
+        "success@10mm": 0.0
+      },
+      "s0680": {
+        "n": 3,
+        "final_pos_error_mm": 78.41031247106372,
+        "success@10mm": 0.0
+      },
+      "s0694": {
+        "n": 3,
+        "final_pos_error_mm": 63.70884457292726,
+        "success@10mm": 0.0
+      },
+      "s0699": {
+        "n": 3,
+        "final_pos_error_mm": 56.693167687046305,
+        "success@10mm": 0.0
+      },
+      "s0720": {
+        "n": 3,
+        "final_pos_error_mm": 66.77411002556475,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0749": {
+        "n": 3,
+        "final_pos_error_mm": 54.1413077237435,
+        "success@10mm": 0.0
+      },
+      "s0764": {
+        "n": 3,
+        "final_pos_error_mm": 55.20194682957034,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0777": {
+        "n": 3,
+        "final_pos_error_mm": 17.710573422447236,
+        "success@10mm": 0.6666666666666666
+      },
+      "s0885": {
+        "n": 3,
+        "final_pos_error_mm": 45.639697446098204,
+        "success@10mm": 0.0
+      },
+      "s0903": {
+        "n": 3,
+        "final_pos_error_mm": 71.22536364184202,
+        "success@10mm": 0.0
+      },
+      "s1016": {
+        "n": 3,
+        "final_pos_error_mm": 65.10049419280011,
+        "success@10mm": 0.3333333333333333
+      },
+      "s1135": {
+        "n": 3,
+        "final_pos_error_mm": 51.662102392621584,
+        "success@10mm": 0.0
+      },
+      "s1209": {
+        "n": 3,
+        "final_pos_error_mm": 38.482149936755,
+        "success@10mm": 0.6666666666666666
+      },
+      "s1228": {
+        "n": 3,
+        "final_pos_error_mm": 98.80737164261102,
+        "success@10mm": 0.0
+      },
+      "s1264": {
+        "n": 3,
+        "final_pos_error_mm": 52.28205828817073,
+        "success@10mm": 0.0
+      },
+      "s1297": {
+        "n": 3,
+        "final_pos_error_mm": 39.3360492304756,
+        "success@10mm": 0.3333333333333333
+      },
+      "s1347": {
+        "n": 3,
+        "final_pos_error_mm": 62.263029105185616,
+        "success@10mm": 0.0
+      },
+      "s1354": {
+        "n": 3,
+        "final_pos_error_mm": 35.138794437346604,
+        "success@10mm": 0.3333333333333333
+      },
+      "s1362": {
+        "n": 3,
+        "final_pos_error_mm": 31.204570825007263,
+        "success@10mm": 0.3333333333333333
+      },
+      "s1366": {
+        "n": 3,
+        "final_pos_error_mm": 58.78196769811378,
+        "success@10mm": 0.0
+      },
+      "s1395": {
+        "n": 3,
+        "final_pos_error_mm": 52.443713240519514,
+        "success@10mm": 0.0
+      },
+      "s1405": {
+        "n": 3,
+        "final_pos_error_mm": 33.25642578117458,
+        "success@10mm": 0.3333333333333333
+      },
+      "s1413": {
+        "n": 3,
+        "final_pos_error_mm": 33.69614703998834,
+        "success@10mm": 0.3333333333333333
+      }
+    }
+  },
+  "__run__": {
+    "atlas_target": "results/atlas/target_spine_cpr.json",
+    "candidates": 8,
+    "checkpoint": "checkpoints/world_models/dinov2_dino_wm_main.pt",
+    "chunk": 100,
+    "device": "cuda",
+    "dump_commands": null,
+    "episodes": 3,
+    "goal_k": 5,
+    "goal_radius_mm": 15.0,
+    "h_mm": 10.0,
+    "head": "results/atlas/heads/vjepa2_vitl__grid4x4__n250.pt",
+    "horizon": 1,
+    "index": "results/atlas/heads/dinov2_vits14__grid4x4__metric.pt",
+    "mode": "main",
+    "momentum": 0.0,
+    "n_patients": 42,
+    "neighbours": 32,
+    "opt_steps": 10,
+    "patients": null,
+    "policies": [
+      "atlas_goal_image"
+    ],
+    "population_frame": "results/atlas/population_frame_spine_cpr.json",
+    "samples": 300,
+    "seed": 0,
+    "split": "val",
+    "steps": 80,
+    "switch_mm": 30.0,
+    "taken": 1,
+    "topk": 30,
+    "window": 3,
+    "subjects": [
+      "s0011",
+      "s0034",
+      "s0089",
+      "s0201",
+      "s0227",
+      "s0243",
+      "s0248",
+      "s0350",
+      "s0358",
+      "s0366",
+      "s0408",
+      "s0436",
+      "s0467",
+      "s0476",
+      "s0500",
+      "s0511",
+      "s0516",
+      "s0551",
+      "s0667",
+      "s0670",
+      "s0680",
+      "s0694",
+      "s0699",
+      "s0720",
+      "s0749",
+      "s0764",
+      "s0777",
+      "s0885",
+      "s0903",
+      "s1016",
+      "s1135",
+      "s1209",
+      "s1228",
+      "s1264",
+      "s1297",
+      "s1347",
+      "s1354",
+      "s1362",
+      "s1366",
+      "s1395",
+      "s1405",
+      "s1413"
+    ],
+    "encode_fixed": true
+  }
+}

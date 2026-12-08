@@ -1,0 +1,40 @@
+{
+  "primary": "vjepa2_dino_wm",
+  "rule": "dwell@30 desc, hit@30 desc, final5 asc; exact ties",
+  "ranking": [
+    "vjepa2_dino_wm",
+    "dinov2_dino_wm",
+    "vjepa2_vjepa2_ac",
+    "dinov2_vjepa2_ac"
+  ],
+  "candidates": {
+    "dinov2_dino_wm": {
+      "patients": 42,
+      "episodes": 126,
+      "dwell@30": 0.36507936507936506,
+      "hit@30": 0.492063492063492,
+      "final5_mm": 52.75678062597734
+    },
+    "dinov2_vjepa2_ac": {
+      "patients": 42,
+      "episodes": 126,
+      "dwell@30": 0.26190476190476186,
+      "hit@30": 0.3412698412698412,
+      "final5_mm": 67.13446287082078
+    },
+    "vjepa2_dino_wm": {
+      "patients": 42,
+      "episodes": 126,
+      "dwell@30": 0.5793650793650794,
+      "hit@30": 0.6587301587301587,
+      "final5_mm": 50.94823981716698
+    },
+    "vjepa2_vjepa2_ac": {
+      "patients": 42,
+      "episodes": 126,
+      "dwell@30": 0.2936507936507936,
+      "hit@30": 0.40476190476190466,
+      "final5_mm": 50.06752738495429
+    }
+  }
+}

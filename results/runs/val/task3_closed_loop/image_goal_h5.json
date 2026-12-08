@@ -1,0 +1,173 @@
+{
+  "image_goal": {
+    "n_episodes": 60,
+    "sonogym_final_pos_error_mm": {
+      "mean": 76.90570296677194,
+      "std": 23.399758742906553
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 84.47112630148214,
+      "std": 41.94869870510177
+    },
+    "ours_success@5mm": 0.0,
+    "ours_median_steps@5mm": null,
+    "ours_success@10mm": 0.0,
+    "ours_median_steps@10mm": null,
+    "ours_success@20mm": 0.13333333333333333,
+    "ours_median_steps@20mm": null,
+    "ours_best_pos_error_mm": {
+      "mean": 35.52276097578044,
+      "std": 13.769521521652718
+    },
+    "ours_level_success": 0.06666666666666667,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 58.17178481319863,
+        "success@10mm": 0.0
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 56.44743456802695,
+        "success@10mm": 0.0
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 114.1695195061048,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 87.14879355244595,
+        "success@10mm": 0.0
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 54.42474905881846,
+        "success@10mm": 0.0
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 103.09248389422747,
+        "success@10mm": 0.0
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 54.30559802486126,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 100.81832366340741,
+        "success@10mm": 0.0
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 74.4185694612367,
+        "success@10mm": 0.0
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 89.13048947530513,
+        "success@10mm": 0.0
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 59.7699821335278,
+        "success@10mm": 0.0
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 72.126473253652,
+        "success@10mm": 0.0
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 95.47993018056802,
+        "success@10mm": 0.0
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 89.38526235467354,
+        "success@10mm": 0.0
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 82.00598128008825,
+        "success@10mm": 0.0
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 83.92463783803647,
+        "success@10mm": 0.0
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 47.43178128370761,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 91.91483667797884,
+        "success@10mm": 0.0
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 63.024898001257355,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 60.922530314315765,
+        "success@10mm": 0.0
+      }
+    }
+  },
+  "__run__": {
+    "atlas_target": "results/atlas/target_spine_cpr.json",
+    "candidates": 8,
+    "checkpoint": "checkpoints/world_models/vjepa2_dino_wm_main.pt",
+    "chunk": 100,
+    "device": "cuda",
+    "dump_commands": null,
+    "episodes": 3,
+    "head": "results/atlas/heads/vjepa2_vitl__grid4x4__n250.pt",
+    "horizon": 5,
+    "mode": "main",
+    "momentum": 0.0,
+    "n_patients": 20,
+    "opt_steps": 10,
+    "patients": null,
+    "policies": [
+      "image_goal"
+    ],
+    "samples": 300,
+    "seed": 0,
+    "split": "val",
+    "steps": 60,
+    "taken": 5,
+    "topk": 30,
+    "subjects": [
+      "s0011",
+      "s0034",
+      "s0089",
+      "s0201",
+      "s0227",
+      "s0243",
+      "s0248",
+      "s0350",
+      "s0358",
+      "s0366",
+      "s0408",
+      "s0436",
+      "s0467",
+      "s0476",
+      "s0500",
+      "s0511",
+      "s0516",
+      "s0551",
+      "s0667",
+      "s0670"
+    ]
+  }
+}

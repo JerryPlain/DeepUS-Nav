@@ -1,0 +1,14 @@
+{
+  "dinov2_vits14": {
+    "bytes": 88283115,
+    "path": "checkpoints/torch/hub/checkpoints/dinov2_vits14_pretrain.pth",
+    "sha256": "b938bf1bc15cd2ec0feacfe3a1bb553fe8ea9ca46a7e1d8d00217f29aef60cd9",
+    "source": "torch.hub facebookresearch/dinov2"
+  },
+  "vjepa2_vitl": {
+    "bytes": 5127726842,
+    "path": "checkpoints/vjepa2/vitl.pt",
+    "sha256": "5346856ec9df69487fe72a25bf2632aaa8112df33fb67708e3f7374edc1f7012",
+    "source": "https://dl.fbaipublicfiles.com/vjepa2/vitl.pt"
+  }
+}

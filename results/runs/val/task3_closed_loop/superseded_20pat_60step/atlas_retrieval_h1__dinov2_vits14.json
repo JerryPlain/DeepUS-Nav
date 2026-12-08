@@ -1,0 +1,316 @@
+{
+  "atlas_retrieval_greedy": {
+    "n_episodes": 60,
+    "sonogym_final_pos_error_mm": {
+      "mean": 52.677870468947155,
+      "std": 22.660933686522643
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 55.74482068390823,
+      "std": 38.42322514555601
+    },
+    "ours_success@5mm": 0.016666666666666666,
+    "ours_median_steps@5mm": 16.0,
+    "ours_success@10mm": 0.03333333333333333,
+    "ours_median_steps@10mm": 37.0,
+    "ours_success@20mm": 0.23333333333333334,
+    "ours_median_steps@20mm": 37.0,
+    "ours_success@30mm": 0.35,
+    "ours_median_steps@30mm": 37.0,
+    "ours_best_pos_error_mm": {
+      "mean": 38.08193010469777,
+      "std": 18.1270218530052
+    },
+    "ours_level_success": 0.2833333333333333,
+    "ours_retention@30mm": 0.7523809523809524,
+    "ours_occupancy@30mm": 0.2109289617486339,
+    "ours_final_within@30mm": 0.21666666666666667,
+    "ours_median_steps_to_hit@30mm": 7.0,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 51.87232147064626,
+        "success@10mm": 0.0
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 53.75356037516739,
+        "success@10mm": 0.0
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 23.001829554702514,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 46.65332021847781,
+        "success@10mm": 0.0
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 68.77748933458521,
+        "success@10mm": 0.0
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 57.97731368841941,
+        "success@10mm": 0.0
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 45.51697313122664,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 50.406564217295994,
+        "success@10mm": 0.0
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 46.941494279040455,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 27.35026055039319,
+        "success@10mm": 0.0
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 69.57852460389206,
+        "success@10mm": 0.0
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 60.99295563626698,
+        "success@10mm": 0.0
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 57.55354695046814,
+        "success@10mm": 0.0
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 65.2876131167181,
+        "success@10mm": 0.0
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 31.848426393374226,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 59.15086266084745,
+        "success@10mm": 0.0
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 74.14525460884762,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 33.005720713237054,
+        "success@10mm": 0.0
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 62.27700249130723,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 67.46637538402925,
+        "success@10mm": 0.0
+      }
+    }
+  },
+  "atlas_retrieval": {
+    "n_episodes": 60,
+    "sonogym_final_pos_error_mm": {
+      "mean": 38.58189713440729,
+      "std": 22.625939911943973
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 58.47358978541646,
+      "std": 41.05214765401393
+    },
+    "ours_success@5mm": 0.08333333333333333,
+    "ours_median_steps@5mm": 39.0,
+    "ours_success@10mm": 0.16666666666666666,
+    "ours_median_steps@10mm": 40.0,
+    "ours_success@20mm": 0.48333333333333334,
+    "ours_median_steps@20mm": 40.0,
+    "ours_success@30mm": 0.6666666666666666,
+    "ours_median_steps@30mm": 40.0,
+    "ours_best_pos_error_mm": {
+      "mean": 25.867943672235338,
+      "std": 16.200491710582742
+    },
+    "ours_level_success": 0.65,
+    "ours_retention@30mm": 0.78,
+    "ours_occupancy@30mm": 0.34508196721311474,
+    "ours_final_within@30mm": 0.45,
+    "ours_median_steps_to_hit@30mm": 12.5,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 47.72118093610828,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 50.40280467937123,
+        "success@10mm": 0.0
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 30.250180121748617,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 39.87379769815676,
+        "success@10mm": 0.0
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 33.500907102135,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 25.731807945624045,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 60.45506099919205,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 31.427134562694707,
+        "success@10mm": 0.0
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 39.94827283610149,
+        "success@10mm": 0.0
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 20.93408331405706,
+        "success@10mm": 0.0
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 41.90601800248353,
+        "success@10mm": 0.0
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 23.692865176095044,
+        "success@10mm": 0.6666666666666666
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 29.75630430648094,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 34.71091948390886,
+        "success@10mm": 0.0
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 18.154166969196442,
+        "success@10mm": 0.6666666666666666
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 55.22321183803346,
+        "success@10mm": 0.0
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 71.03498786903928,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 28.98312635324737,
+        "success@10mm": 0.6666666666666666
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 37.92134227732657,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 50.00977021714528,
+        "success@10mm": 0.0
+      }
+    }
+  },
+  "__run__": {
+    "atlas_target": "results/atlas/target_spine_cpr.json",
+    "candidates": 8,
+    "checkpoint": "checkpoints/world_models/dinov2_dino_wm_main.pt",
+    "chunk": 100,
+    "device": "cpu",
+    "dump_commands": null,
+    "episodes": 3,
+    "h_mm": 10.0,
+    "head": "results/atlas/heads/vjepa2_vitl__grid4x4__n250.pt",
+    "horizon": 1,
+    "index": "results/atlas/heads/dinov2_vits14__grid4x4__metric.pt",
+    "mode": "main",
+    "momentum": 0.0,
+    "n_patients": 20,
+    "neighbours": 8,
+    "opt_steps": 10,
+    "patients": null,
+    "policies": [
+      "atlas_retrieval_greedy",
+      "atlas_retrieval"
+    ],
+    "population_frame": "results/atlas/population_frame_spine_cpr.json",
+    "samples": 300,
+    "seed": 0,
+    "split": "val",
+    "steps": 60,
+    "taken": 5,
+    "topk": 30,
+    "window": 3,
+    "subjects": [
+      "s0011",
+      "s0034",
+      "s0089",
+      "s0201",
+      "s0227",
+      "s0243",
+      "s0248",
+      "s0350",
+      "s0358",
+      "s0366",
+      "s0408",
+      "s0436",
+      "s0467",
+      "s0476",
+      "s0500",
+      "s0511",
+      "s0516",
+      "s0551",
+      "s0667",
+      "s0670"
+    ],
+    "encode_fixed": true
+  }
+}

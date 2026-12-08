@@ -1,0 +1,66 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "deepusnav"
+version = "0.1.0"
+description = "Robotic ultrasound navigation on unseen patients: an anatomy atlas representation versus latent world models, in CT-based simulation and on a real robot."
+readme = "README.md"
+license = {text = "MIT"}
+authors = [{name = "Shijie Zhou"}]
+keywords = ["ultrasound", "robotics", "navigation", "world model", "atlas", "V-JEPA 2", "medical imaging"]
+# Python 3.10-3.12. Recommended: `conda create -n deepusnav python=3.11`
+requires-python = ">=3.10,<3.13"
+
+# The core -- anatomy, reslicing, probe actions, dataset generation -- runs on
+# numpy/scipy alone, and `import deepusnav` pulls in neither torch nor a simulator.
+dependencies = [
+    "numpy>=1.24",
+    "scipy>=1.10",
+    "pyyaml>=6.0",
+    "tqdm>=4.66",
+]
+
+[project.optional-dependencies]
+# Reading TotalSegmentator cases. Only `scripts/prepare_patients.py` needs these,
+# and only once per patient.
+prep = ["nibabel>=5.0", "SimpleITK>=2.3", "scikit-image>=0.22", "imageio>=2.31"]
+# The default renderer is SonoGym's own, which is their torch implementation vendored
+# in `us/_sonogym_conv.py`. Torch is imported lazily, on the first frame -- so this is
+# needed to *render*, not to import the package or to prepare a patient. It batches, so
+# a GPU turns the 1.9M-transition generation from core-hours into minutes; CPU is still
+# faster per frame than the numpy renderer it replaces.
+render = ["torch>=2.0"]
+# Encoders, localiser, world model, planner.
+models = ["torch>=2.0"]
+dev = ["pytest>=7.4", "ruff>=0.4"]
+all = ["deepusnav[prep,render,models,dev]"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+# Vendored robot model (FR3 MJCF + meshes) must ship with the package.
+# SonoGym's own us_cfg.yaml / label_conversion.yaml ship too: the acoustic tables in
+# probe/acoustics.py are tested against them, so "their numbers, not our guesses" is a
+# checkable claim rather than a comment.
+deepusnav = ["assets/**/*", "us/sonogym_cfgs/*.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+# _sonogym_conv.py is vendored verbatim from SonoGym; lint findings there are
+# upstream's to make, and "fixing" them would break the byte-for-byte claim.
+exclude = ["legacy", "src/deepusnav/legacy", "src/deepusnav/us/_sonogym_conv.py"]
+
+[tool.ruff.lint.per-file-ignores]
+# A script run as a file has neither `src/` nor the repository root on the path, so it
+# puts them there before importing anything from either. That is the reason the imports
+# are below the first statement, not an oversight -- and a lint that is always red is a
+# lint nobody reads.
+"scripts/**/*.py" = ["E402"]

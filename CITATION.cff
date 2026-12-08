@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "If you use DeepUS-Nav or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
+type: software
+title: "DeepUS-Nav: Representative Atlas versus World Models for Robotic Ultrasound Navigation"
+authors:
+  - family-names: Zhou
+    given-names: Shijie
+repository-code: "https://github.com/JerryPlain/DeepUS-Nav"
+license: MIT
+date-released: 2026-12-08
+abstract: "DeepUS-Nav steers a robotic ultrasound probe to the imaging plane through the L4 vertebra of a patient it has never seen, from B-mode frames and odometry alone. It compares a representative atlas, which places each view in a canonical spine frame by metric retrieval, with latent world models that imagine the next view, on 83 unseen CT-based patients in simulation and on a Franka FR3 over a lumbar phantom."
+keywords:
+  - "robotic ultrasound"
+  - "ultrasound navigation"
+  - "world models"
+  - "anatomical atlas"
+  - "V-JEPA 2"
+  - "medical robotics"

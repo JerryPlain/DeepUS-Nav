@@ -1,0 +1,185 @@
+{
+  "atlas_aux_coord": {
+    "n_episodes": 60,
+    "sonogym_final_pos_error_mm": {
+      "mean": 48.50690032689848,
+      "std": 22.705492696392252
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 88.42910993305425,
+      "std": 38.000275959123805
+    },
+    "ours_success@5mm": 0.05,
+    "ours_median_steps@5mm": 21.0,
+    "ours_success@10mm": 0.13333333333333333,
+    "ours_median_steps@10mm": 19.0,
+    "ours_success@20mm": 0.35,
+    "ours_median_steps@20mm": 19.0,
+    "ours_success@30mm": 0.6,
+    "ours_median_steps@30mm": 19.0,
+    "ours_best_pos_error_mm": {
+      "mean": 27.200045758822412,
+      "std": 16.60320653173439
+    },
+    "ours_level_success": 0.6333333333333333,
+    "ours_retention@30mm": 0.8833333333333333,
+    "ours_occupancy@30mm": 0.303551912568306,
+    "ours_final_within@30mm": 0.26666666666666666,
+    "ours_median_steps_to_hit@30mm": 10.0,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 45.09068807477045,
+        "success@10mm": 0.0
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 66.10693754719547,
+        "success@10mm": 0.0
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 49.58165921153682,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 58.74182270104766,
+        "success@10mm": 0.0
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 24.204310521898492,
+        "success@10mm": 0.0
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 38.97624228526248,
+        "success@10mm": 0.0
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 58.57607881099289,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 28.72509423482474,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 42.599643642365166,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 30.595560045501752,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 34.47911231915708,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 57.47277056115413,
+        "success@10mm": 0.6666666666666666
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 47.16135914541602,
+        "success@10mm": 0.0
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 25.61763335413177,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 70.73390115810388,
+        "success@10mm": 0.0
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 71.8125665637162,
+        "success@10mm": 0.0
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 75.19233736257802,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 40.502242465792904,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 51.61964802894378,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 52.34839850357997,
+        "success@10mm": 0.0
+      }
+    }
+  },
+  "__run__": {
+    "atlas_target": "results/atlas/target_spine_cpr.json",
+    "candidates": 8,
+    "checkpoint": "results/atlas_arms/vjepa2_vitl__dino_wm/m3_l0.3.pt",
+    "chunk": 100,
+    "device": "cpu",
+    "dump_commands": null,
+    "episodes": 3,
+    "h_mm": 10.0,
+    "head": "results/atlas/heads/vjepa2_vitl__grid4x4__n250.pt",
+    "horizon": 1,
+    "index": "results/atlas/heads/vjepa2_vitl__grid4x4__metric.pt",
+    "mode": "main",
+    "momentum": 0.0,
+    "n_patients": 20,
+    "neighbours": 32,
+    "opt_steps": 10,
+    "patients": null,
+    "policies": [
+      "atlas_aux_coord"
+    ],
+    "population_frame": "results/atlas/population_frame_spine_cpr.json",
+    "samples": 300,
+    "seed": 0,
+    "split": "val",
+    "steps": 60,
+    "taken": 5,
+    "topk": 30,
+    "window": 3,
+    "subjects": [
+      "s0011",
+      "s0034",
+      "s0089",
+      "s0201",
+      "s0227",
+      "s0243",
+      "s0248",
+      "s0350",
+      "s0358",
+      "s0366",
+      "s0408",
+      "s0436",
+      "s0467",
+      "s0476",
+      "s0500",
+      "s0511",
+      "s0516",
+      "s0551",
+      "s0667",
+      "s0670"
+    ],
+    "encode_fixed": true
+  }
+}

@@ -1,0 +1,124 @@
+{
+  "model_profile": "vjepa",
+  "route": "world_model",
+  "checkpoint_path": "",
+  "atlas_index_path": "~/projects/python_projects/deepusnav/real_exp_ckpt/atlas/vjepa2_vitl__grid4x4__metric.pt",
+  "atlas_target_path": "~/projects/python_projects/deepusnav/real_exp_ckpt/atlas/target_spine_cpr.json",
+  "atlas_population_frame_path": "~/projects/python_projects/deepusnav/real_exp_ckpt/atlas/population_frame.json",
+  "atlas_planner": "cem",
+  "atlas_belief": {
+    "atlas_belief_window": 3,
+    "atlas_belief_k": 32,
+    "atlas_belief_h_mm": 10.0
+  },
+  "cem": {
+    "cem_num_samples": 300,
+    "cem_opt_steps": 10,
+    "cem_topk": 30
+  },
+  "surface_calibration": {
+    "surface_lateral_mm": [
+      1.5,
+      0.0,
+      0.0
+    ],
+    "surface_cranio_caudal_mm": [
+      0.0,
+      1.5,
+      0.0
+    ],
+    "surface_depth_mm": [
+      0.0,
+      0.0,
+      -1.5
+    ],
+    "surface_voxel_mm": 1.5
+  },
+  "auto_jog": {
+    "max_steps": 60,
+    "max_total_travel_mm": 300.0,
+    "max_step_mm": 4.5,
+    "min_interval_sec": 1.0,
+    "stop_within_mm": 20.0,
+    "max_depth_step_mm": 0.0,
+    "plan_max_age_sec": 2.5,
+    "max_rejections": 3,
+    "max_cost_rise_mm": 60.0,
+    "cost_rise_ticks": 4,
+    "lateral_gain": 1.0,
+    "max_lateral_excursion_mm": 25.0,
+    "terminate_on_success": false,
+    "cost_window": 9,
+    "min_execution_fraction": 0.5,
+    "max_unfollowed_jogs": 3
+  },
+  "inference_rate_hz": 1.0,
+  "require_live_pose": true,
+  "wm_planner": "greedy",
+  "wm_goal": "atlas_appearance",
+  "rectification": {
+    "rectify_fan": true,
+    "fan_apex_px": [
+      445.75,
+      -172.92
+    ],
+    "fan_face_radius_px": 302.12,
+    "fan_half_fov_deg": 32.61,
+    "fan_bottom_radius_px": 830.89,
+    "fan_mm_per_px": 0.19859,
+    "fan_lateral_offset_mm": 0.0,
+    "in_effect": true
+  },
+  "video": "20260921_1856__vjepa__wm-greedy-atlas_appearance__step4.5mm_int1.0s__run01.mp4",
+  "tag": "run01",
+  "window": {
+    "xid": "0x800721",
+    "x": 66,
+    "y": 40,
+    "w": 2494,
+    "h": 1400
+  },
+  "started": "2026-09-21 18:56:42",
+  "reference": {
+    "settings": {
+      "atlas_belief_window": 3,
+      "atlas_belief_k": 32,
+      "atlas_belief_h_mm": 10.0,
+      "atlas_k": 8,
+      "cem_num_samples": 300,
+      "cem_opt_steps": 10,
+      "cem_topk": 30,
+      "cem_seed": 0
+    },
+    "drift": [
+      "wm_planner: greedy here; the simulated world-model results plan with cem (MPC around CEM), greedy is the one-step variant"
+    ],
+    "standing_deviations": [
+      "rotation is planned but never commanded: the loop publishes a translation and the jog adapter moves a position, while the reference environment applies d_alpha",
+      "depth is never commanded (surface_depth_per_step_mm = 0): the reference re-reads the height map so the probe follows the skin, here the motion is a slide in the calibrated plane",
+      "the run stops on budgets, on a jog the adapter rejects, and on a sustained rise in the cost -- real-rig safety stops with no analogue in the simulated episode",
+      "the rig's probe is a curved array and the atlas was fitted on SonoGym's linear array; with rectify_fan in effect the scanner's sector is resampled into the atlas's 75 x 100 mm window before encoding (see 'rectification' for the numbers), otherwise the raw sector is fed"
+    ]
+  },
+  "target_pose": {
+    "xyz_mm": [
+      609.32,
+      249.87,
+      209.49
+    ],
+    "frame": "base",
+    "samples": 70,
+    "spread_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "marked": "2026-09-21 16:40:26",
+    "note": "L4 transverse, spinous process centred, operator ultrasound",
+    "how": "robot pose with the probe held over L4 by the operator; runs are scored on the in-plane distance of the probe to this point"
+  },
+  "stopped": "2026-09-21 18:57:59",
+  "stop_reason": "the arm is not following: the last 3 jogs moved about 20% of what they asked for. The probe is out of reach, held, or the controller is saturated -- the belief is being shown motion that did not happen",
+  "bytes": 43973501,
+  "duration_sec": 77.9
+}

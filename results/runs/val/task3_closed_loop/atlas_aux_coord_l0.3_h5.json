@@ -1,0 +1,167 @@
+{
+  "atlas_aux_coord": {
+    "n_episodes": 60,
+    "sonogym_final_pos_error_mm": {
+      "mean": 93.1511668334282,
+      "std": 17.481859763926717
+    },
+    "sonogym_final_rot_error_deg": {
+      "mean": 0.6745245142800236,
+      "std": 1.5795117335341522
+    },
+    "ours_success@5mm": 0.0,
+    "ours_median_steps@5mm": null,
+    "ours_success@10mm": 0.016666666666666666,
+    "ours_median_steps@10mm": 8.0,
+    "ours_success@20mm": 0.18333333333333332,
+    "ours_median_steps@20mm": 8.0,
+    "per_patient": {
+      "s0011": {
+        "n": 3,
+        "final_pos_error_mm": 80.26484794167065,
+        "success@10mm": 0.0
+      },
+      "s0034": {
+        "n": 3,
+        "final_pos_error_mm": 81.04335324555626,
+        "success@10mm": 0.0
+      },
+      "s0089": {
+        "n": 3,
+        "final_pos_error_mm": 125.85994848853358,
+        "success@10mm": 0.0
+      },
+      "s0201": {
+        "n": 3,
+        "final_pos_error_mm": 97.7685690687933,
+        "success@10mm": 0.3333333333333333
+      },
+      "s0227": {
+        "n": 3,
+        "final_pos_error_mm": 68.85904180788067,
+        "success@10mm": 0.0
+      },
+      "s0243": {
+        "n": 3,
+        "final_pos_error_mm": 112.90459197552298,
+        "success@10mm": 0.0
+      },
+      "s0248": {
+        "n": 3,
+        "final_pos_error_mm": 80.13305433941075,
+        "success@10mm": 0.0
+      },
+      "s0350": {
+        "n": 3,
+        "final_pos_error_mm": 119.10214691928371,
+        "success@10mm": 0.0
+      },
+      "s0358": {
+        "n": 3,
+        "final_pos_error_mm": 97.49767792946706,
+        "success@10mm": 0.0
+      },
+      "s0366": {
+        "n": 3,
+        "final_pos_error_mm": 106.67293963385272,
+        "success@10mm": 0.0
+      },
+      "s0408": {
+        "n": 3,
+        "final_pos_error_mm": 76.89410286654926,
+        "success@10mm": 0.0
+      },
+      "s0436": {
+        "n": 3,
+        "final_pos_error_mm": 84.35633339242936,
+        "success@10mm": 0.0
+      },
+      "s0467": {
+        "n": 3,
+        "final_pos_error_mm": 116.35463411313951,
+        "success@10mm": 0.0
+      },
+      "s0476": {
+        "n": 3,
+        "final_pos_error_mm": 102.457941537644,
+        "success@10mm": 0.0
+      },
+      "s0500": {
+        "n": 3,
+        "final_pos_error_mm": 100.9532537868814,
+        "success@10mm": 0.0
+      },
+      "s0511": {
+        "n": 3,
+        "final_pos_error_mm": 88.80457537310637,
+        "success@10mm": 0.0
+      },
+      "s0516": {
+        "n": 3,
+        "final_pos_error_mm": 68.14718006356503,
+        "success@10mm": 0.0
+      },
+      "s0551": {
+        "n": 3,
+        "final_pos_error_mm": 103.47730668257014,
+        "success@10mm": 0.0
+      },
+      "s0667": {
+        "n": 3,
+        "final_pos_error_mm": 75.50417079055079,
+        "success@10mm": 0.0
+      },
+      "s0670": {
+        "n": 3,
+        "final_pos_error_mm": 75.96766671215629,
+        "success@10mm": 0.0
+      }
+    }
+  },
+  "__run__": {
+    "atlas_target": "results/atlas/target_spine_cpr.json",
+    "candidates": 8,
+    "checkpoint": "results/m3/vjepa2_m3_l0.3.pt",
+    "chunk": 100,
+    "device": "cuda",
+    "episodes": 3,
+    "head": "results/atlas/heads/vjepa2_vitl__grid4x4__n250.pt",
+    "horizon": 5,
+    "mode": "main",
+    "momentum": 0.0,
+    "n_patients": 20,
+    "opt_steps": 10,
+    "patients": null,
+    "policies": [
+      "atlas_aux_coord"
+    ],
+    "samples": 300,
+    "seed": 0,
+    "split": "val",
+    "steps": 60,
+    "taken": 5,
+    "topk": 30,
+    "subjects": [
+      "s0011",
+      "s0034",
+      "s0089",
+      "s0201",
+      "s0227",
+      "s0243",
+      "s0248",
+      "s0350",
+      "s0358",
+      "s0366",
+      "s0408",
+      "s0436",
+      "s0467",
+      "s0476",
+      "s0500",
+      "s0511",
+      "s0516",
+      "s0551",
+      "s0667",
+      "s0670"
+    ]
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "val": {
+    "fans": 7980,
+    "assignments": 63840,
+    "chance": 0.125,
+    "patients_skipped": [],
+    "raw": 0.125,
+    "centred": 0.125015664160401,
+    "stderr": 0.0013089184634115486,
+    "raw_sigma": 0.0,
+    "centred_sigma": 0.011967254522615364,
+    "spread": 39.564724896366435,
+    "truth_spread": 1428.0522897973694,
+    "spread_fraction": 0.027705375481720203
+  }
+}

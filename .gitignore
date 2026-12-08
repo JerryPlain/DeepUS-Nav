@@ -1,0 +1,64 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+
+# Environments and tool caches
+.venv/
+venv/
+env/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
+
+# Data is never committed: prepared patients, rendered frames, downloads. Anchored to the
+# repository root so that src/deepusnav/data stays tracked.
+/data
+/data_raw/
+/datasets/
+*.nii
+*.nii.gz
+*.dcm
+*.npz
+!tests/**/*.npz
+
+# Results: the per-episode ledgers, the tables recomputed from them and the per-task run
+# outputs are tracked; everything a script writes locally while you work is not.
+/results/atlas/
+/results/atlas_arms/
+/results/bc/
+/results/eval/*
+!/results/eval/README.md
+/results/figures/
+/results/gates/
+/results/grid/
+/results/qc/
+/results/rank/
+
+# Checkpoints: weights are downloaded or trained, never committed. The manifests, checksums
+# and the small population assets that cannot be recomputed without the training set are.
+/checkpoints/**
+!/checkpoints/**/
+!/checkpoints/**/*.json
+!/checkpoints/**/*.md
+!/checkpoints/robot/SHA256SUMS
+!/checkpoints/SHA256SUMS
+
+# Real-robot recordings are release assets (fetched by real_robot/runs/fetch_media.sh)
+/real_robot/runs/**/*.mp4
+
+# Scratch and job logs
+/third_party/
+/scratch/
+/outputs/
+*.out
+
+# Editors and OS
+.DS_Store
+*.swp
+.vscode/
+.idea/

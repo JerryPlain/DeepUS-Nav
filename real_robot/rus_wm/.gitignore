@@ -1,0 +1,5 @@
+.vscode
+__pycache__/
+*.py[cod]
+# Run recordings (mp4/json/csv) and fan_fit images: data, not source. See tools/README.md.
+recordings/

@@ -1,0 +1,101 @@
+t,cost_mm,prop_x,prop_y,entropy_bits,steps_sent,travel_mm,auto_reason,robot_x_mm,robot_y_mm,robot_z_mm,pos_error_mm
+0.98,38.90,3.0,-3.0,5.94,1,4.24,pausing 1 s between steps,669.95,320.13,213.36,92.80
+1.98,42.16,3.0,-3.0,5.50,1,4.24,pausing 1 s between steps,670.01,320.14,213.36,92.85
+2.95,64.96,3.0,3.0,5.48,2,8.49,jog 4.2 mm toward 42 mm target,672.95,317.12,213.37,92.59
+3.96,64.13,3.0,3.0,5.76,2,8.49,pausing 1 s between steps,673.01,317.14,213.36,92.63
+4.95,55.13,3.0,3.0,5.02,3,12.73,jog 4.2 mm toward 64 mm target,675.85,320.09,213.37,96.73
+5.96,52.94,3.0,3.0,5.13,4,16.97,jog 4.2 mm toward 53 mm target,676.00,320.14,213.36,96.87
+6.95,48.32,3.0,3.0,5.27,4,16.97,pausing 1 s between steps,678.82,323.11,213.37,100.96
+7.97,57.36,3.0,3.0,5.62,4,16.97,pausing 1 s between steps,679.00,323.13,213.36,101.10
+8.96,95.63,3.0,-3.0,5.74,5,21.21,pausing 1 s between steps,681.80,326.08,213.35,105.17
+9.95,97.94,3.0,-3.0,6.18,5,21.21,pausing 1 s between steps,681.99,326.13,213.36,105.34
+10.94,98.71,3.0,-3.0,6.04,6,25.46,jog 4.2 mm toward 98 mm target,684.92,323.10,213.38,105.25
+11.96,91.38,3.0,-3.0,5.69,7,29.7,jog 4.2 mm toward 91 mm target,684.98,323.13,213.36,105.32
+12.96,79.11,3.0,-3.0,5.52,7,29.7,jog 4.2 mm toward 91 mm target,687.91,320.10,213.36,105.40
+13.97,63.45,3.0,-3.0,5.66,8,33.94,jog 4.2 mm toward 79 mm target,690.83,317.08,213.37,105.65
+14.96,54.08,3.0,-3.0,5.23,9,38.18,jog 4.2 mm toward 63 mm target,693.74,314.05,213.36,106.04
+15.96,50.67,3.0,-3.0,5.66,9,38.18,pausing 1 s between steps,693.83,314.08,213.37,106.13
+16.96,48.58,3.0,-3.0,6.00,10,41.18,pausing 1 s between steps,693.90,311.10,213.38,104.42
+17.96,48.43,3.0,-3.0,4.75,10,41.18,pausing 1 s between steps,693.84,311.06,213.37,104.34
+18.95,50.59,3.0,3.0,5.18,11,44.18,pausing 1 s between steps,693.91,308.09,213.37,102.69
+19.96,52.88,3.0,3.0,5.19,11,44.18,pausing 1 s between steps,693.85,308.05,213.37,102.62
+20.95,53.60,3.0,-3.0,4.69,12,47.18,"jog 3.0 mm toward 53 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",693.77,311.03,213.37,104.27
+21.95,57.62,3.0,-3.0,4.50,12,47.18,pausing 1 s between steps,693.84,311.06,213.37,104.34
+22.96,64.03,3.0,-3.0,4.01,13,50.18,"jog 3.0 mm toward 58 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",693.91,308.08,213.38,102.69
+23.96,54.87,3.0,-3.0,4.49,14,53.18,"jog 3.0 mm toward 64 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",693.97,305.11,213.39,101.08
+24.95,55.67,3.0,-3.0,4.81,15,56.18,"jog 3.0 mm toward 55 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.03,302.13,213.39,99.54
+25.96,55.48,3.0,-3.0,4.79,15,56.18,pausing 1 s between steps,693.98,302.10,213.39,99.47
+26.95,53.58,3.0,-3.0,5.60,16,59.18,pausing 1 s between steps,694.04,299.12,213.39,97.99
+27.96,54.30,3.0,-3.0,5.68,16,59.18,pausing 1 s between steps,693.99,299.09,213.39,97.93
+28.98,59.13,3.0,-3.0,5.57,18,65.18,"jog 3.0 mm toward 59 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.04,296.11,213.40,96.52
+29.96,72.95,3.0,-3.0,5.05,18,65.18,"jog 3.0 mm toward 59 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.10,293.12,213.40,95.17
+30.97,82.65,3.0,-3.0,5.19,18,65.18,pausing 1 s between steps,694.05,293.10,213.40,95.12
+31.94,87.04,3.0,-3.0,5.84,19,68.18,"jog 3.0 mm toward 83 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.10,290.12,213.41,93.85
+32.96,88.27,3.0,-3.0,5.89,19,68.18,pausing 1 s between steps,694.05,290.08,213.40,93.79
+33.94,88.05,3.0,-3.0,5.96,20,71.18,"jog 3.0 mm toward 88 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.10,287.10,213.39,92.60
+34.96,84.87,3.0,-3.0,5.88,20,71.18,pausing 1 s between steps,694.06,287.07,213.40,92.55
+35.96,81.73,3.0,-3.0,5.84,21,74.18,"jog 3.0 mm toward 85 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.11,284.09,213.40,91.43
+36.96,81.93,3.0,-3.0,5.73,22,77.18,"jog 3.0 mm toward 82 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.06,284.07,213.41,91.38
+37.95,81.06,3.0,-3.0,5.08,22,77.18,"jog 3.0 mm toward 82 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.11,281.08,213.41,90.35
+38.95,50.47,3.0,-3.0,5.11,23,80.18,"jog 3.0 mm toward 81 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.15,278.10,213.42,89.41
+39.96,28.42,3.0,3.0,4.63,23,80.18,pausing 1 s between steps,694.11,278.07,213.42,89.36
+40.97,23.88,3.0,-3.0,4.75,24,83.18,"jog 3.0 mm toward 28 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.07,281.06,213.41,90.31
+41.95,25.16,3.0,3.0,5.43,25,86.18,"jog 3.0 mm toward 24 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.12,278.08,213.41,89.37
+42.95,21.94,3.0,-3.0,5.46,25,86.18,pausing 1 s between steps,694.07,278.06,213.41,89.32
+43.95,21.06,3.0,-3.0,5.09,26,89.18,"jog 3.0 mm toward 22 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.11,275.07,213.41,88.46
+44.95,42.90,3.0,-3.0,4.38,27,92.18,"jog 3.0 mm toward 21 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.15,272.09,213.42,87.69
+45.96,42.96,3.0,-3.0,4.77,28,95.18,"jog 3.0 mm toward 43 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.19,269.10,213.43,87.02
+46.96,48.96,3.0,-3.0,4.31,29,98.18,"jog 3.0 mm toward 43 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.23,266.11,213.42,86.45
+47.96,53.53,3.0,-3.0,4.95,29,98.18,pausing 1 s between steps,694.20,266.09,213.43,86.41
+48.96,58.28,3.0,-3.0,5.74,30,101.18,"jog 3.0 mm toward 54 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.23,263.10,213.43,85.94
+49.96,60.23,3.0,-3.0,5.53,30,101.18,pausing 1 s between steps,694.20,263.08,213.43,85.90
+50.96,61.18,3.0,-3.0,5.35,31,104.18,"jog 3.0 mm toward 60 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.24,260.09,213.43,85.53
+51.95,63.36,3.0,-3.0,5.44,31,104.18,pausing 1 s between steps,694.21,260.07,213.44,85.50
+52.96,73.08,3.0,-3.0,5.47,32,107.18,"jog 3.0 mm toward 63 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.24,257.08,213.44,85.23
+53.96,78.33,3.0,-3.0,5.47,33,110.18,"jog 3.0 mm toward 73 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.27,254.09,213.45,85.06
+54.97,84.82,3.0,-3.0,5.75,33,110.18,pausing 1 s between steps,694.25,254.07,213.45,85.03
+55.94,92.36,3.0,-3.0,5.57,34,113.18,pausing 1 s between steps,694.28,251.08,213.45,84.97
+56.95,92.95,3.0,-3.0,5.44,34,113.18,pausing 1 s between steps,694.25,251.06,213.45,84.94
+57.96,83.42,3.0,-3.0,5.36,35,116.18,"jog 3.0 mm toward 93 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.28,248.07,213.45,84.98
+58.95,59.68,3.0,-3.0,5.42,36,119.18,"jog 3.0 mm toward 83 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.31,245.08,213.46,85.13
+59.95,42.13,3.0,-3.0,4.46,36,119.18,pausing 1 s between steps,694.28,245.06,213.46,85.10
+60.95,34.66,3.0,-3.0,4.74,37,122.18,"jog 3.0 mm toward 42 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.31,242.07,213.46,85.35
+61.95,35.52,3.0,-3.0,5.09,37,122.18,pausing 1 s between steps,694.28,242.06,213.46,85.32
+62.95,46.41,3.0,-3.0,5.68,38,125.18,"jog 3.0 mm toward 36 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.31,239.06,213.46,85.68
+63.95,48.68,3.0,-3.0,5.59,38,125.18,pausing 1 s between steps,694.29,239.05,213.46,85.66
+64.95,44.73,3.0,-3.0,5.82,39,128.18,"jog 3.0 mm toward 49 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,236.06,213.47,86.11
+65.96,37.31,3.0,-3.0,5.11,39,128.18,pausing 1 s between steps,694.29,236.04,213.47,86.09
+66.96,35.76,3.0,-3.0,4.67,40,131.18,"jog 3.0 mm toward 37 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,233.04,213.47,86.65
+67.96,65.98,3.0,-3.0,5.18,40,131.18,pausing 1 s between steps,694.30,233.03,213.47,86.63
+68.97,79.40,3.0,-3.0,4.55,41,134.18,"jog 3.0 mm toward 66 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,230.04,213.47,87.28
+69.96,84.05,3.0,-3.0,5.73,42,137.18,"jog 3.0 mm toward 79 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.34,227.04,213.47,88.04
+70.96,87.69,3.0,-3.0,5.59,42,137.18,pausing 1 s between steps,694.32,227.02,213.48,88.02
+71.99,84.62,3.0,-3.0,5.49,43,140.18,"jog 3.0 mm toward 88 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.35,224.03,213.48,88.86
+72.96,82.27,3.0,-3.0,5.58,44,143.18,"jog 3.0 mm toward 85 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.37,221.04,213.48,89.80
+73.97,55.57,3.0,3.0,5.68,44,143.18,pausing 1 s between steps,694.35,221.02,213.49,89.79
+74.94,53.53,3.0,3.0,5.88,45,146.18,"jog 3.0 mm toward 56 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,224.01,213.50,88.85
+75.96,49.03,3.0,3.0,4.68,45,146.18,pausing 1 s between steps,694.34,224.03,213.49,88.86
+76.96,49.13,3.0,-3.0,5.40,46,149.18,"jog 3.0 mm toward 49 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,227.02,213.48,88.01
+77.95,71.29,3.0,-3.0,4.98,46,149.18,pausing 1 s between steps,694.34,227.04,213.49,88.03
+78.96,69.73,3.0,-3.0,4.88,47,152.18,pausing 1 s between steps,694.36,224.06,213.48,88.88
+79.95,70.13,3.0,-3.0,3.78,47,152.18,pausing 1 s between steps,694.34,224.04,213.49,88.86
+80.95,48.61,3.0,-0.6621275724128913,5.15,48,155.18,pausing 1 s between steps,694.37,221.05,213.49,89.80
+81.95,52.52,3.0,3.0,5.10,48,155.18,pausing 1 s between steps,694.35,221.03,213.50,89.79
+82.95,55.08,3.0,3.0,5.69,49,158.18,"jog 3.0 mm toward 53 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.33,224.02,213.51,88.85
+83.96,47.48,3.0,3.0,4.95,49,158.18,pausing 1 s between steps,694.35,224.03,213.49,88.86
+84.94,53.26,3.0,-3.0,4.63,50,161.18,"jog 3.0 mm toward 47 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,227.03,213.49,88.01
+85.96,68.59,3.0,-3.0,5.93,50,161.18,pausing 1 s between steps,694.34,227.05,213.49,88.03
+86.97,68.91,3.0,-3.0,6.03,51,164.18,"jog 3.0 mm toward 69 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.36,224.05,213.47,88.88
+87.96,65.95,3.0,-3.0,5.72,52,167.18,pausing 1 s between steps,694.39,221.07,213.47,89.81
+88.95,60.92,3.0,3.0,5.65,52,167.18,pausing 1 s between steps,694.37,221.04,213.48,89.80
+89.96,53.99,3.0,3.0,6.02,53,170.18,"jog 3.0 mm toward 61 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.35,224.03,213.49,88.87
+90.96,49.27,3.0,3.0,5.72,54,173.18,"jog 3.0 mm toward 54 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,227.02,213.48,88.02
+91.96,73.44,3.0,-3.0,5.36,55,176.18,"jog 3.0 mm toward 49 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.29,230.01,213.48,87.26
+92.96,82.46,3.0,-3.0,4.62,56,179.18,"jog 3.0 mm toward 73 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,227.02,213.49,88.02
+93.95,86.09,3.0,-3.0,5.44,56,179.18,pausing 1 s between steps,694.30,227.01,213.49,88.00
+94.97,80.48,3.0,-3.0,4.59,57,182.18,"jog 3.0 mm toward 86 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.32,224.01,213.49,88.84
+95.96,63.42,3.0,-3.0,5.16,58,185.18,"jog 3.0 mm toward 80 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.34,221.02,213.49,89.78
+96.96,58.43,3.0,3.0,5.04,58,185.18,pausing 1 s between steps,694.32,221.01,213.49,89.77
+97.95,61.06,3.0,3.0,5.98,59,188.18,"jog 3.0 mm toward 58 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.30,224.00,213.50,88.83
+98.96,53.13,3.0,3.0,5.12,59,188.18,pausing 1 s between steps,694.32,224.01,213.49,88.85
+99.95,41.10,3.0,1.2124168739167513,4.69,60,191.18,"jog 3.0 mm toward 53 mm target; lateral held at +27 mm off the line (limit 25 mm, back is still allowed)",694.29,227.00,213.49,88.00
