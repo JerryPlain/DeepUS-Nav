@@ -25,7 +25,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
-          pip install -e ".[dev]" "ruff==0.16.5"
+          pip install -e ".[dev,report]" "ruff==0.16.5"
 
       - name: Lint
         # The build-stopping set: syntax errors and undefined names. The full style lint

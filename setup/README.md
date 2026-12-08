@@ -1,11 +1,11 @@
 # Setting up
 
 ```bash
-git clone <repo> && cd deepusnav
+git clone https://github.com/JerryPlain/DeepUS-Nav.git && cd DeepUS-Nav
 bash setup/setup.sh                  # login node: needs the network
 source activate.sh
 python setup/check.py
-pytest -q                          # 188 tests, ~40 s
+pytest -q                          # ~325 tests, a few minutes on a CPU
 ```
 
 `setup/setup.sh` is idempotent. Re-run it after pulling; it updates rather than rebuilds.

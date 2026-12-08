@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-# Reading TotalSegmentator cases. Only `scripts/prepare_patients.py` needs these,
+# Reading TotalSegmentator cases. Only `scripts/data/prepare_patients.py` needs these,
 # and only once per patient.
 prep = ["nibabel>=5.0", "SimpleITK>=2.3", "scikit-image>=0.22", "imageio>=2.31"]
 # The default renderer is SonoGym's own, which is their torch implementation vendored
@@ -34,8 +34,11 @@ prep = ["nibabel>=5.0", "SimpleITK>=2.3", "scikit-image>=0.22", "imageio>=2.31"]
 render = ["torch>=2.0"]
 # Encoders, localiser, world model, planner.
 models = ["torch>=2.0"]
+# Tables, figures, the trailer and the demo export (scripts/report/). The 3-D renders
+# additionally need pyvista and an offscreen OpenGL, which are not pinned here.
+report = ["matplotlib>=3.8", "pillow>=10.0", "scikit-image>=0.22", "imageio-ffmpeg>=0.5"]
 dev = ["pytest>=7.4", "ruff>=0.4"]
-all = ["deepusnav[prep,render,models,dev]"]
+all = ["deepusnav[prep,render,models,dev,report]"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

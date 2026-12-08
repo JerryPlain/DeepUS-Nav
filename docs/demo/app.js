@@ -61,7 +61,7 @@ function typed(buffer, meta) {
 function material(kind) {
   if (kind === "skin")
     return new THREE.MeshStandardMaterial({
-      color: 0xe2d4c8, roughness: 0.55, metalness: 0, transparent: true, opacity: 0.17,
+      color: 0xeee4db, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.2,
       depthWrite: false, side: THREE.DoubleSide,
     });
   if (kind === "target")
