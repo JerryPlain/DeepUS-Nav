@@ -6,13 +6,13 @@ Hugging Face under CC BY 4.0, ready to download and use:
 
 | Dataset | What it holds | Size |
 |---|---|---|
-| [**deepusnav/spine-assets**](https://huggingface.co/datasets/deepusnav/spine-assets) | 417 patients: CT, labels, skin surface, L1–L5 targets, the split | 38 GB |
-| [**deepusnav/spine-us-transitions**](https://huggingface.co/datasets/deepusnav/spine-us-transitions) | 8,757,000 rendered (frame, action, frame) edges, one shard per patient | 69 GB |
+| [**jerryplain13/DeepUS-Nav-Patients**](https://huggingface.co/datasets/jerryplain13/DeepUS-Nav-Patients) | 417 patients: CT, labels, skin surface, L1–L5 targets, the split | 38 GB |
+| [**jerryplain13/DeepUS-Nav-Transitions**](https://huggingface.co/datasets/jerryplain13/DeepUS-Nav-Transitions) | 8,757,000 rendered (frame, action, frame) edges, one shard per patient | 69 GB |
 
 ```bash
 pip install -U "huggingface_hub[cli]"
-huggingface-cli download deepusnav/spine-assets         --repo-type dataset --local-dir data
-huggingface-cli download deepusnav/spine-us-transitions --repo-type dataset --local-dir data/out/main
+huggingface-cli download jerryplain13/DeepUS-Nav-Patients    --repo-type dataset --local-dir data
+huggingface-cli download jerryplain13/DeepUS-Nav-Transitions --repo-type dataset --local-dir data/out/main
 ```
 
 Both land where the code reads them (`data/patients`, `data/splits/full.json`,

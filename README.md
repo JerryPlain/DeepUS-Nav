@@ -2,13 +2,15 @@
 
 # DeepUS-Nav
 
-**Robotic ultrasound navigation on unseen patients: a representative atlas against latent world models**
+**Towards Fully Autonomous Robotic Ultrasound Navigation**
+
+<sub>A representative atlas against latent world models, on unseen patients in CT-based simulation and on a Franka FR3</sub>
 
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](#installation)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white)](real_robot/rus_wm)
 [![Robot](https://img.shields.io/badge/robot-Franka%20FR3-555555)](docs/deployment.md)
-[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-deepusnav-FFD21E)](https://huggingface.co/deepusnav)
+[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20datasets-DeepUS--Nav-FFD21E)](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -21,7 +23,7 @@ phantom, filmed by phone at 20&times; speed.
 <a href="docs/assets/trailer.mp4">Full video (1080p, 60 fps)</a> &middot; <a href="docs/assets/trailer_4k.mp4">4K</a>
 &middot; <code>scripts/report/render_trailer.py</code></sub>
 
-**[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/deepusnav)** ·
+**[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)** ·
 **[Trained weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)**
 
 If DeepUS-Nav is useful to you, please consider giving it a ⭐ — it helps others find it.
@@ -167,13 +169,13 @@ DeepUS-Nav builds its own data from public CT, and both datasets are open on Hug
 
 | Dataset | What it holds | Size |
 |---|---|---|
-| [🤗 **deepusnav/spine-assets**](https://huggingface.co/datasets/deepusnav/spine-assets) | 417 lumbar-spine patients from TotalSegmentator v2.0.1: CT at 1.5 mm, labels, the back surface, L1–L5 targets, the patient-level split (292 / 42 / 83) | 38 GB |
-| [🤗 **deepusnav/spine-us-transitions**](https://huggingface.co/datasets/deepusnav/spine-us-transitions) | 8,757,000 simulated ultrasound transitions $`(I_t, a_t, I_{t+1})`$: random-walk rollouts and counterfactual 8-action fans, with probe states and true distances | 69 GB |
+| [🤗 **jerryplain13/DeepUS-Nav-Patients**](https://huggingface.co/datasets/jerryplain13/DeepUS-Nav-Patients) | 417 lumbar-spine patients from TotalSegmentator v2.0.1: CT at 1.5 mm, labels, the back surface, L1–L5 targets, the patient-level split (292 / 42 / 83) | 38 GB |
+| [🤗 **jerryplain13/DeepUS-Nav-Transitions**](https://huggingface.co/datasets/jerryplain13/DeepUS-Nav-Transitions) | 8,757,000 simulated ultrasound transitions $`(I_t, a_t, I_{t+1})`$: random-walk rollouts and counterfactual 8-action fans, with probe states and true distances | 69 GB |
 
 ```bash
 pip install -U "huggingface_hub[cli]"
-huggingface-cli download deepusnav/spine-assets         --repo-type dataset --local-dir data
-huggingface-cli download deepusnav/spine-us-transitions --repo-type dataset --local-dir data/out/main
+huggingface-cli download jerryplain13/DeepUS-Nav-Patients    --repo-type dataset --local-dir data
+huggingface-cli download jerryplain13/DeepUS-Nav-Transitions --repo-type dataset --local-dir data/out/main
 ```
 
 <p align="center"><img src="docs/assets/dataset.png" width="100%" alt="A patient from CT, a rollout and a counterfactual fan"/></p>
@@ -266,7 +268,7 @@ If you use DeepUS-Nav or build on its ideas, please cite it:
 ```bibtex
 @software{zhou2026deepusnav,
   author = {Zhou, Shijie},
-  title = {{DeepUS-Nav}: Representative Atlas versus World Models for Robotic Ultrasound Navigation},
+  title = {{DeepUS-Nav}: Towards Fully Autonomous Robotic Ultrasound Navigation},
   url = {https://github.com/JerryPlain/DeepUS-Nav},
   year = {2026},
 }

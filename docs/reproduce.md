@@ -61,8 +61,8 @@ The prepared patients and the rendered transitions are on Hugging Face; download
 replaces steps 1-3 ([`dataset.md`](dataset.md)):
 
 ```bash
-huggingface-cli download deepusnav/spine-assets         --repo-type dataset --local-dir data
-huggingface-cli download deepusnav/spine-us-transitions --repo-type dataset --local-dir data/out/main
+huggingface-cli download jerryplain13/DeepUS-Nav-Patients    --repo-type dataset --local-dir data
+huggingface-cli download jerryplain13/DeepUS-Nav-Transitions --repo-type dataset --local-dir data/out/main
 ```
 
 To build them yourself instead:

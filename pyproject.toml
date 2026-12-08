@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "deepusnav"
 version = "0.1.0"
-description = "Robotic ultrasound navigation on unseen patients: an anatomy atlas representation versus latent world models, in CT-based simulation and on a real robot."
+description = "Towards fully autonomous robotic ultrasound navigation: a representative atlas versus latent world models, in CT-based simulation and on a real robot."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Shijie Zhou"}]

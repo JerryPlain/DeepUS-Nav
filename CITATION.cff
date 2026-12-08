@@ -1,7 +1,7 @@
 cff-version: 1.2.0
 message: "If you use DeepUS-Nav or build on its ideas, please cite it as below. If you cite it, a star on the repository would be much appreciated."
 type: software
-title: "DeepUS-Nav: Representative Atlas versus World Models for Robotic Ultrasound Navigation"
+title: "DeepUS-Nav: Towards Fully Autonomous Robotic Ultrasound Navigation"
 authors:
   - family-names: Zhou
     given-names: Shijie
