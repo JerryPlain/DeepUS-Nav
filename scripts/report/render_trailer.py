@@ -1,16 +1,16 @@
 #!/usr/bin/env python
 """Render the trailer: an unseen patient in simulation, both controllers, the real robot.
 
-One take, about 18 s:
+One take, about 19 s:
 
-    0    - 4.0 s   the simulation alone: a test patient the models never saw, built from its CT
-                   (skin, lumbar spine, pelvis, lower ribs; L4 in gold) and the imaging plane
+    0    - 5.0 s   the simulation alone: a test patient the models never saw, built from its CT
+                   (skin, lumbar spine and pelvis; L4 in gold) and the imaging plane
                    through L4 the probe has to reach. The camera circles the patient once.
-    4.0  - 12.4 s  both controllers from the same start pose, step by step: the representative
+    5.0  - 13.4 s  both controllers from the same start pose, step by step: the representative
                    atlas (blue) and the world model (red). Each probe carries the B-mode frame it
                    was given, drawn on its own imaging plane; on the right, the same two frames
                    and the distance to the goal so far.
-    12.4 - 18.4 s  the real robot: phone videos of the two phantom runs, side by side, both at the
+    13.4 - 19.4 s  the real robot: phone videos of the two phantom runs, side by side, both at the
                    same speed-up, with each run's distances along the spine from its own log.
 
 Every simulated frame shows a logged step of `record_episode.py` -- the probe pose, the
@@ -42,17 +42,19 @@ sys.path.insert(0, str(ROOT / "src"))
 
 #: the 1080p layout (pixels); ``--scale 2`` doubles every size for 4K
 BASE = {"W": 1920, "H": 1080, "BAR": 132, "GAP": 14, "RIGHT": 600}
-SECONDS = 18.4
-ORBIT = 4.0                         # s: the opening orbit ends on the working view
-SPLIT = (4.0, 4.8)                  # s: the frame column slides in
-PLAY = (4.8, 11.8)                  # s: the 81 logged states
-REAL = (12.4, 13.0)                 # s: the real robot slides in
+#: the homepage card: the picture alone at 8:5, no bars, no captions (``--layout card``)
+CARD = {"W": 1472, "H": 920, "BAR": 0, "GAP": 12, "RIGHT": 470}
+SECONDS = 19.4
+ORBIT = 5.0                         # s: the opening orbit ends on the working view
+SPLIT = (5.0, 5.8)                  # s: the frame column slides in
+PLAY = (5.8, 12.8)                  # s: the 81 logged states
+REAL = (13.4, 14.0)                 # s: the real robot slides in
 REAL_SPEED = 20.0                   # both phone videos, the same speed-up
 CAPTIONS = [
-    (0.3, 3.9, "a test patient the models never saw, built from its CT: reach the imaging plane through L4"),
-    (4.4, 8.2, "same start, same frozen encoder, same planner: only the representation differs"),
-    (8.4, 12.2, "each controller sees only its B-mode frame and its own motion; no CT, no registration"),
-    (13.1, 18.0, f"moved unchanged to a Franka FR3 on a lumbar phantom ({REAL_SPEED:.0f}× speed)"),
+    (0.3, 4.9, "a test patient the models never saw, built from its CT: reach the imaging plane through L4"),
+    (5.4, 9.2, "same start, same frozen encoder, same planner: only the representation differs"),
+    (9.4, 13.2, "each controller sees only its B-mode frame and its own motion; no CT, no registration"),
+    (14.1, 19.0, f"moved unchanged to a Franka FR3 on a lumbar phantom ({REAL_SPEED:.0f}× speed)"),
 ]
 ATLAS_RGB, WM_RGB, GOLD = (68, 119, 170), (238, 102, 119), (224, 176, 72)
 BG_PIC, BG_CANVAS, MUTED = (9, 11, 15), (6, 7, 10), (140, 146, 158)
@@ -167,7 +169,7 @@ class Stage:
         zc = skin.points[:, 2]
         z0, z1 = scene["crop_z"]
         edge = np.minimum(zc - z0, z1 - zc)
-        alpha = 0.24 * smooth(edge / 60.0)
+        alpha = 0.28 * smooth(edge / 60.0)
         rgba = np.zeros((skin.n_points, 4), np.uint8)
         rgba[:, :3] = (222, 210, 200)
         rgba[:, 3] = np.round(255 * alpha).astype(np.uint8)
@@ -311,6 +313,8 @@ def main() -> None:
         "real_robot/runs/world_model/20260921_1856__vjepa__wm-greedy-atlas_appearance__step4.5mm_int1.0s__run01.csv"))
     ap.add_argument("--out", type=Path, default=Path("docs/assets/trailer"))
     ap.add_argument("--scale", type=int, default=1)
+    ap.add_argument("--layout", choices=("trailer", "card"), default="trailer",
+                    help="card: the picture only at 1472 x 920, for the homepage")
     ap.add_argument("--fps", type=int, default=60)
     ap.add_argument("--crf", type=int, default=18)
     ap.add_argument("--gif-width", type=int, default=640)
@@ -323,7 +327,8 @@ def main() -> None:
     args = ap.parse_args()
 
     S = args.scale
-    W, H, BAR, GAP, RIGHT = (BASE[k] * S for k in ("W", "H", "BAR", "GAP", "RIGHT"))
+    L = CARD if args.layout == "card" else BASE
+    W, H, BAR, GAP, RIGHT = (L[k] * S for k in ("W", "H", "BAR", "GAP", "RIGHT"))
     PH = H - 2 * BAR
     FPS = args.fps
 
@@ -348,11 +353,11 @@ def main() -> None:
         """One full turn, easing down onto the working view; then a slow drift."""
         if t < ORBIT:
             u = smoother(t / ORBIT)
-            az, el, dist = 215 + 360 * u - 360, 24 + 16 * u, 760 - 180 * u
+            az, el, dist = 215 + 360 * u - 360, 24 + 16 * u, 800 - 140 * u
             focal = (1 - u) * centre + u * work_focal
         else:
             u = (t - ORBIT) / (SECONDS - ORBIT)
-            az, el, dist = 215 + 18 * u, 40 + 4 * u, 580 - 40 * u
+            az, el, dist = 215 + 18 * u, 40 + 4 * u, 660 - 50 * u
             focal = work_focal
         a, e = math.radians(az), math.radians(el)
         pos = focal + dist * (math.cos(e) * (math.cos(a) * right + math.sin(a) * cran) + math.sin(e) * up)
@@ -371,7 +376,8 @@ def main() -> None:
     if args.label_font:
         reg, bold = (str(f) for f in args.label_font)
         F.update(label=ImageFont.truetype(reg, 20 * S), tiny=ImageFont.truetype(reg, 18 * S),
-                 num=ImageFont.truetype(bold, 31 * S), big=ImageFont.truetype(bold, 54 * S))
+                 num=ImageFont.truetype(bold, 31 * S),
+                 big=ImageFont.truetype(bold, (46 if args.layout == "card" else 54) * S))
 
     # ---- the right column: two frames and the distance so far
     fw = (RIGHT - 3 * GAP) // 2
@@ -419,7 +425,8 @@ def main() -> None:
         return col
 
     # ---- the real robot
-    vw, vh = round(PH * 0.6), PH
+    vh = PH if args.layout == "trailer" else round(0.84 * PH)
+    vw = round(vh * 0.6)
     real = {"atlas": video_frames(args.real_atlas, (vw, vh)), "wm": video_frames(args.real_wm, (vw, vh))}
     sys.path.insert(0, str(ROOT / "real_robot" / "rus_wm"))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -436,10 +443,12 @@ def main() -> None:
         d = ImageDraw.Draw(pic)
         cx = W // 2
         xa, xw = cx - GAP - vw, cx + GAP
-        pic.paste(Image.fromarray(real_at("atlas", t)), (xa, 0))
-        pic.paste(Image.fromarray(real_at("wm", t)), (xw, 0))
-        for key, x_text, anchor, name, rgb in (("atlas", xa - 48 * S, "ra", "representative atlas", ATLAS_RGB),
-                                               ("wm", xw + vw + 48 * S, "la", "world model", WM_RGB)):
+        vy = (PH - vh) // 2
+        pic.paste(Image.fromarray(real_at("atlas", t)), (xa, vy))
+        pic.paste(Image.fromarray(real_at("wm", t)), (xw, vy))
+        side = (32 if args.layout == "card" else 48) * S
+        for key, x_text, anchor, name, rgb in (("atlas", xa - side, "ra", "representative atlas", ATLAS_RGB),
+                                               ("wm", xw + vw + side, "la", "world model", WM_RGB)):
             along = np.abs(runs[key]["cranio_mm"])
             y = 150 * S
             d.text((x_text, y), name, font=F["label"], fill=(214, 218, 226), anchor=anchor)
@@ -469,6 +478,8 @@ def main() -> None:
         canvas = Image.new("RGB", (W, H), BG_CANVAS)
         fade = float(min(1.0, t / 0.6, (SECONDS - t) / 0.6)) if args.preview is None else 1.0
         canvas.paste(Image.fromarray((np.asarray(pic, float) * max(fade, 0.0)).astype(np.uint8)), (0, BAR))
+        if args.layout == "card":
+            return np.asarray(canvas)
         d = ImageDraw.Draw(canvas)
         d.text((48 * S, (BAR - 32 * S) / 2), "DeepUS-Nav", font=F["title"], fill=(236, 238, 242))
         head = "simulation  ·  CT of an unseen test patient" if realw < 0.5 else "real robot  ·  lumbar phantom"
