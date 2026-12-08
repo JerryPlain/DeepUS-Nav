@@ -58,8 +58,8 @@ sees, on the **same frozen encoder and the same planner**:
 - **Open data, built from CT.** 417 TotalSegmentator patients and 8.76 M rendered ultrasound
   transitions, released on Hugging Face; patient-level splits, every number recomputed from
   per-episode ledgers.
-- **Moved unchanged to a real robot.** A ROS 2 stack on a Franka FR3 with a convex probe:
-  screen capture, fan rectification into the simulator's window, guarded jogs. Along the
+- **Moved unchanged to a real robot.** Two computers, ROS 2 and Zenoh around a Franka FR3, a
+  Siemens scanner's live B-mode rectified into the simulator's window, guarded jogs. Along the
   spine the atlas closed 70.3 mm to 1.2 mm; the world model drifted from 95.3 to 178 mm.
 
 ## How it works
@@ -128,10 +128,39 @@ is regenerated from the ledgers by a script.
 
 ## Real robot
 
-Both models, trained only on simulated ultrasound, ran unchanged on a Franka Research 3 with
-a convex probe over a lumbar phantom. The scanner's screen is captured, the convex sector is
-resampled into the simulator's 75 × 100 mm linear-array window, and every planned step
-passes a guarded jog adapter before the real-time controller moves.
+Both models, trained only on simulated ultrasound, ran **unchanged** on a Franka Research 3
+holding a convex probe over a lumbar-spine phantom, imaged live by a Siemens ACUSON Juniper.
+
+```mermaid
+flowchart LR
+    US["Siemens ACUSON Juniper<br/>live B-mode"] -->|video grabber| CAP
+    subgraph WS2["WS2 · inference PC (Jetson)"]
+        CAP["capture + crop"] --> RECT["convex → linear<br/>rectification"]
+        RECT --> MODEL["representative atlas<br/>or world model"]
+        MODEL --> LOOP["closed loop<br/>budgets · stop rules"]
+        LOOP --> GUARD["jog guards"]
+    end
+    subgraph WS1["WS1 · robot PC"]
+        RC["ros2_control · 1 kHz<br/>Franka FCI"]
+    end
+    GUARD -->|"target pose · Zenoh"| RC
+    RC -->|"pose · Zenoh"| MODEL
+    RC --> ARM["Franka FR3<br/>+ probe"]
+```
+
+**How it was deployed.**
+
+1. **Two computers on one switch.** WS1 runs Franka's ROS 2 stack at 1 kHz (FCI,
+   `ros2_control`, state broadcasters); WS2 runs everything else. Their ROS 2 graphs (domains
+   10 and 15) are joined by a Zenoh bridge.
+2. **Real ultrasound in, simulated geometry out.** The scanner's live display is captured,
+   cropped, and its convex sector resampled into the exact 75 × 100 mm linear-array window the
+   models were trained on, so the encoder sees the geometry it knows.
+3. **One guarded step at a time.** Each planned action becomes one Cartesian jog of at most
+   4.5 mm, checked for pose and command freshness, step size, workspace and controller presence
+   before WS1 executes it.
+4. **Scored against a hand-marked target.** L4 is marked by holding the probe over it; every
+   run is scored along the spine and laterally against that pose.
 
 <p align="center"><img src="docs/assets/real_robot.png" width="100%" alt="The rig and the two runs"/></p>
 
@@ -141,11 +170,16 @@ passes a guarded jog adapter before the real-time controller moves.
 | **Closest along the spine** ↓ | **1.2 mm** | 95.3 mm |
 | End, along the spine ↓ | 22.9 mm | 178.0 mm |
 
+Each run's arm and live B-mode, side by side (10× speed):
+[representative atlas](docs/assets/real_atlas.mp4) · [world model](docs/assets/real_wm.mp4).
+
 One run per controller: a demonstration, not a statistic. The world model ran its one-step
 greedy planner because CEM did not fit the Jetson's time budget, the atlas used a three-frame
 belief, and success is measured along the spine; neither corrected the lateral offset.
-[`docs/deployment.md`](docs/deployment.md) covers the rig, the ROS 2 nodes, the fan
-rectification, calibration, a session step by step, scoring, and every caveat.
+[`docs/deployment.md`](docs/deployment.md) is the complete record: wiring, network and ROS 2
+domains, the bring-up of both computers with the expected output of every step, the ultrasound
+path, calibration, a session from power-on to an autonomous run, scoring, and every failure met
+on the way with its fix.
 
 ## Installation
 

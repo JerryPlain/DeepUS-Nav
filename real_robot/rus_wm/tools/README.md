@@ -1,7 +1,7 @@
 # Run tools
 
 Operator-side scripts for a real-robot session. None of them is a ROS node in the launch;
-each is run by hand from a sourced terminal with the same `ROS_DOMAIN_ID` as the robot PC.
+each is run by hand on the inference PC (WS2) from a sourced terminal with `ROS_DOMAIN_ID=15`.
 
 | script | what it does |
 |---|---|

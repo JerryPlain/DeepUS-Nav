@@ -62,3 +62,7 @@ env/
 *.swp
 .vscode/
 .idea/
+
+# partial renders
+/docs/assets/*.seg*.mp4
+/docs/assets/*.segments.txt

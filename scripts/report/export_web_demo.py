@@ -30,7 +30,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from render_trailer import LUMBAR, build_scene, goal_pose, load_episode
 
-KEEP = {**LUMBAR, "T12": 32, "T11": 33, "S1": 26, "sacrum": 25, "hip_left": 77, "hip_right": 78}
+KEEP = {**LUMBAR, "T12": 32, "T11": 33, "S1": 26, "sacrum": 25}
 CONTROLLERS = {"atlas": "retrieval_single_cem", "wm": "atlas_goal_image"}
 
 

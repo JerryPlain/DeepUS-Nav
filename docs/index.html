@@ -42,6 +42,11 @@
             <span class="tag" id="status">Loading the patient…</span>
             <span class="tag" id="episode-tag"></span>
           </div>
+          <div class="legend">
+            <span><i class="dot dot--atlas"></i>representative atlas probe</span>
+            <span><i class="dot dot--wm"></i>world model probe</span>
+            <span><i class="swatch"></i>L4 and the target plane</span>
+          </div>
           <p class="view__hint">Drag to turn · scroll to zoom · the gold frame is the target plane through L4</p>
         </div>
 
@@ -76,7 +81,7 @@
             <option value="20">20 steps/s</option>
           </select>
         </label>
-        <label class="toggle"><input type="checkbox" id="skin" checked /> skin</label>
+        <label class="toggle"><input type="checkbox" id="skin" /> skin</label>
         <label class="toggle"><input type="checkbox" id="planes" checked /> image planes</label>
         <select id="episode" aria-label="Episode"></select>
       </section>
@@ -117,7 +122,21 @@
             the spine the <b class="atlas">representative atlas</b> closed 70.3 mm to <b>1.2 mm</b>; the <b class="wm">world model</b>
             drifted from 95.3 to 178 mm. One run each: a demonstration, not a statistic.
           </p>
+          <div class="clips">
+            <figure>
+              <video src="assets/real_atlas.mp4" autoplay muted loop playsinline></video>
+              <figcaption><span class="dot dot--atlas"></span>Representative atlas: the arm and its live B-mode, 10× speed</figcaption>
+            </figure>
+            <figure>
+              <video src="assets/real_wm.mp4" autoplay muted loop playsinline></video>
+              <figcaption><span class="dot dot--wm"></span>World model: the arm and its live B-mode, 10× speed</figcaption>
+            </figure>
+          </div>
           <img class="figure" src="assets/real_robot.png" alt="The rig and the two real-robot runs" />
+          <p class="fine">
+            The phone video and the live B-mode (the scanner image the robot received, cropped from the console's screen recording) of
+            the same run. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/deployment.md">How the rig was deployed</a>.
+          </p>
         </div>
       </section>
 

@@ -56,7 +56,7 @@ CAPTIONS = [
     (0.3, 4.9, "a test patient the models never saw, built from its CT: reach the imaging plane through L4"),
     (5.4, 9.2, "same start, same frozen encoder, same planner: only the representation differs"),
     (9.4, 13.2, "each controller sees only its B-mode frame and its own motion; no CT, no registration"),
-    (14.1, 19.0, f"moved unchanged to a Franka FR3 on a lumbar phantom ({REAL_SPEED:.0f}× speed)"),
+    (14.1, 19.0, f"moved unchanged to a Franka FR3 on a lumbar phantom: the arm and its live B-mode ({REAL_SPEED:.0f}× speed)"),
 ]
 ATLAS_RGB, WM_RGB, GOLD = (68, 119, 170), (238, 102, 119), (224, 176, 72)
 BG_PIC, BG_CANVAS, MUTED = (9, 11, 15), (6, 7, 10), (140, 146, 158)
@@ -192,7 +192,7 @@ class Stage:
                 pl.add_mesh(mesh, color=(0.91, 0.88, 0.81), smooth_shading=True, specular=0.3,
                             specular_power=20, ambient=0.12)
             else:
-                if name.startswith("rib"):
+                if name.startswith(("rib", "hip")):        # context that only clutters
                     continue
                 pl.add_mesh(mesh, color=(0.80, 0.78, 0.74), smooth_shading=True, opacity=0.30,
                             specular=0.2, ambient=0.1)
@@ -221,7 +221,7 @@ class Stage:
                            "specular_power": 40, "diffuse": 0.85, "ambient": 0.12}
             body = [pl.add_mesh(shell((39, 9.5, 11), -11), **plastic),              # transducer head
                     pl.add_mesh(shell((27, 8.5, 9), -27, 0.3), **plastic),          # neck
-                    pl.add_mesh(shell((14, 9.5, 40), -72, 0.35), **plastic),        # handle
+                    pl.add_mesh(shell((14, 9.5, 24), -56, 0.35), **plastic),        # handle
                     pl.add_mesh(shell((15, 10.3, 2.6), -38, 0.3), color=tuple(c / 255 for c in rgb),
                                 smooth_shading=True, specular=0.4, ambient=0.25),   # colour band
                     pl.add_mesh(shell((38.6, 9.2, 0.8), -0.6, 0.1), color=(0.16, 0.17, 0.19),
@@ -280,17 +280,26 @@ def load_episode(path: Path) -> dict:
     return {k: z[k] for k in z.files}
 
 
-def video_frames(path: Path, size: tuple[int, int]) -> tuple[list[np.ndarray], float]:
-    """Every frame of a phone video, centre-cropped to ``size``'s aspect and resized."""
+#: the live-ultrasound image in the operator console's screen recording (2494 x 1400): the
+#: scanner's B-mode only, none of the console's text
+CONSOLE_US = (330, 125, 1300, 1000)
+
+
+def video_frames(path: Path, size: tuple[int, int], box=None) -> tuple[list[np.ndarray], float]:
+    """Every frame of a video, cropped to ``box`` if given, then centre-cropped to ``size``'s
+    aspect and resized."""
     import imageio_ffmpeg
     reader = imageio_ffmpeg.read_frames(str(path))
     meta = next(reader)
-    w, h = meta["size"]
+    src = tuple(meta["size"])
     fps = float(meta["fps"])
     out = []
     aspect = size[0] / size[1]
     for raw in reader:
-        im = Image.frombytes("RGB", (w, h), raw)
+        im = Image.frombytes("RGB", src, raw)
+        if box is not None:
+            im = im.crop(box)
+        w, h = im.size
         if w / h > aspect:
             cw = round(h * aspect)
             im = im.crop(((w - cw) // 2, 0, (w - cw) // 2 + cw, h))
@@ -310,6 +319,9 @@ def main() -> None:
     ap.add_argument("--wm-policy", default="atlas_goal_image")
     ap.add_argument("--real-atlas", type=Path, required=True)
     ap.add_argument("--real-wm", type=Path, required=True)
+    ap.add_argument("--console-atlas", type=Path, default=None,
+                    help="the operator console's screen recording of the atlas run; its live B-mode is shown")
+    ap.add_argument("--console-wm", type=Path, default=None, help="the same for the world-model run")
     ap.add_argument("--atlas-run", type=Path,
                     default=Path("real_robot/runs/atlas/20260921_1759__atlas__cem__step4.5mm_int1.0s__run01.csv"))
     ap.add_argument("--wm-run", type=Path, default=Path(
@@ -438,41 +450,49 @@ def main() -> None:
             col = Image.blend(Image.new("RGB", col.size, BG_PIC), col, alpha)
         return col
 
-    # ---- the real robot
-    vh = PH if args.layout == "trailer" else round(0.84 * PH)
+    # ---- the real robot: per run, the phone video outside and the live B-mode inside
+    vh = PH if args.layout == "trailer" else round(0.74 * PH)
     vw = round(vh * 0.6)
+    uw = (W - 2 * vw - 5 * GAP) // 2                        # the live-ultrasound panel
+    uh = round(uw * (CONSOLE_US[3] - CONSOLE_US[1]) / (CONSOLE_US[2] - CONSOLE_US[0]))
     real = {"atlas": video_frames(args.real_atlas, (vw, vh)), "wm": video_frames(args.real_wm, (vw, vh))}
+    live = {}
+    if args.console_atlas and args.console_wm:
+        live = {"atlas": video_frames(args.console_atlas, (uw, uh), CONSOLE_US),
+                "wm": video_frames(args.console_wm, (uw, uh), CONSOLE_US)}
     sys.path.insert(0, str(ROOT / "real_robot" / "rus_wm"))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from plot_real_robot import errors as run_errors
     runs = {"atlas": run_errors(ROOT / args.atlas_run), "wm": run_errors(ROOT / args.wm_run)}
 
-    def real_at(key: str, t: float) -> np.ndarray:
-        frames, fps = real[key]
+    def clip_at(clips: dict, key: str, t: float) -> np.ndarray:
+        frames, fps = clips[key]
         i = int((t - REAL[0]) * REAL_SPEED * fps)
         return frames[int(np.clip(i, 0, len(frames) - 1))]
 
     def real_panel(t: float) -> Image.Image:
         pic = Image.new("RGB", (W, PH), BG_PIC)
         d = ImageDraw.Draw(pic)
-        cx = W // 2
-        xa, xw = cx - GAP - vw, cx + GAP
         vy = (PH - vh) // 2
-        pic.paste(Image.fromarray(real_at("atlas", t)), (xa, vy))
-        pic.paste(Image.fromarray(real_at("wm", t)), (xw, vy))
-        side = (32 if args.layout == "card" else 48) * S
-        for key, x_text, anchor, name, rgb in (("atlas", xa - side, "ra", "representative atlas", ATLAS_RGB),
-                                               ("wm", xw + vw + side, "la", "world model", WM_RGB)):
+        xa_phone, xw_phone = GAP, W - GAP - vw
+        xa_us, xw_us = xa_phone + vw + GAP, xa_phone + vw + 2 * GAP + uw + GAP
+        pic.paste(Image.fromarray(clip_at(real, "atlas", t)), (xa_phone, vy))
+        pic.paste(Image.fromarray(clip_at(real, "wm", t)), (xw_phone, vy))
+        uy = (PH - (uh + 162 * S)) // 2 + 46 * S
+        for key, x, name, rgb in (("atlas", xa_us, "representative atlas", ATLAS_RGB),
+                                  ("wm", xw_us, "world model", WM_RGB)):
+            d.ellipse((x, uy - 34 * S, x + 12 * S, uy - 22 * S), fill=rgb)
+            d.text((x + 20 * S, uy - 38 * S), f"{name}  ·  live B-mode", font=F["label"], fill=(214, 218, 226))
+            if live:
+                pic.paste(Image.fromarray(clip_at(live, key, t)), (x, uy))
             along = np.abs(runs[key]["cranio_mm"])
-            y = 150 * S
-            d.text((x_text, y), name, font=F["label"], fill=(214, 218, 226), anchor=anchor)
-            rows = [(f"{along[0]:.1f} mm", "start, along the spine"),
-                    (f"{along.min():.1f} mm", "closest"),
-                    (f"{along[-1]:.1f} mm", "end of the run")]
+            rows = [(f"{along[0]:.1f}", "start"), (f"{along.min():.1f}", "closest"), (f"{along[-1]:.1f}", "end")]
+            ny = uy + uh + 26 * S
+            cw = uw // 3
             for j, (num, lab) in enumerate(rows):
-                yy = y + 52 * S + j * 118 * S
-                d.text((x_text, yy), num, font=F["big"], fill=rgb, anchor=anchor)
-                d.text((x_text, yy + 66 * S), lab, font=F["tiny"], fill=MUTED, anchor=anchor)
+                d.text((x + j * cw, ny), num, font=F["num"], fill=rgb)
+                d.text((x + j * cw, ny + 42 * S), lab, font=F["tiny"], fill=MUTED)
+            d.text((x, ny + 72 * S), "mm to L4 along the spine  ·  lower is better", font=F["tiny"], fill=MUTED)
         return pic
 
     def compose(t: float, sim: Image.Image | None) -> np.ndarray:

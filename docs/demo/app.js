@@ -22,7 +22,7 @@ view.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(32, 1, 5, 5000);
-camera.position.set(-430, 330, -470);
+camera.position.set(-780, 340, 40);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.target.set(0, 25, 0);
 controls.enableDamping = true;
@@ -83,7 +83,7 @@ function probe(colour) {
   };
   add(new RoundedBoxGeometry(78, 19, 22, 4, 4), plastic, -11);
   add(new RoundedBoxGeometry(54, 17, 18, 4, 4), plastic, -27);
-  add(new RoundedBoxGeometry(28, 19, 80, 4, 6), plastic, -72);
+  add(new RoundedBoxGeometry(28, 19, 46, 4, 6), plastic, -56);
   add(new RoundedBoxGeometry(30, 20.6, 5, 2, 1.5), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4 }), -38);
   // the image plane: 75 mm wide, 100 mm deep, hanging from the probe face
   const canvas = document.createElement("canvas");
@@ -131,6 +131,7 @@ async function load(tag) {
     const mesh = new THREE.Mesh(g, material(m.kind));
     mesh.name = name;
     mesh.renderOrder = m.kind === "skin" ? 3 : m.kind === "context" ? 2 : 0;
+    if (m.kind === "skin") mesh.visible = $("skin").checked;
     anatomy.add(mesh);
   }
   const gp = manifest.goal_plane.map((p) => new THREE.Vector3(...p));
