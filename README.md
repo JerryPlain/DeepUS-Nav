@@ -14,14 +14,14 @@
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="https://jerryplain.github.io/DeepUS-Nav/"><img src="docs/assets/trailer.png" width="100%" alt="An unseen patient in simulation, both controllers step by step, and the real robot on a lumbar phantom"/></a>
+<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="Left: an FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold. Right: the same model on the real FR3 over a lumbar phantom, with the scanner's live B-mode"/></a>
 
-<sub>A test patient the models never saw, built from its CT; the probe has to reach the imaging plane
-through L4 (gold). Both controllers start from the same pose: every frame is a logged step of the closed
-loop, the probe carrying the B-mode image it was given. Then both models on a Franka FR3 over a lumbar
-phantom, filmed by phone at 20&times; speed.
-<a href="docs/assets/trailer.mp4">Full video (1080p, 60 fps)</a> &middot; <a href="docs/assets/trailer_4k.mp4">4K</a>
-&middot; <code>scripts/report/render_trailer.py</code></sub>
+<sub><b>Left, simulation:</b> the representative atlas on a test patient the models never saw, built from
+its CT (lumbar spine inside the skin, L4 in gold, the target plane outlined); the inset is the B-mode
+image the model was given at each logged step. The simulator moves the probe directly; the FR3 is drawn
+around it, placed by inverse kinematics at every logged probe pose. <b>Right, real robot:</b> the same
+model on a Franka FR3 over a lumbar phantom, at 11&times; speed, with the scanner's live B-mode.
+<a href="docs/assets/hero.mp4">Full video</a> &middot; <code>scripts/report/render_card.py</code></sub>
 
 **[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)** ·
 **[Trained weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)**
@@ -131,22 +131,11 @@ is regenerated from the ledgers by a script.
 Both models, trained only on simulated ultrasound, ran **unchanged** on a Franka Research 3
 holding a convex probe over a lumbar-spine phantom, imaged live by a Siemens ACUSON Juniper.
 
-```mermaid
-flowchart LR
-    US["Siemens ACUSON Juniper<br/>live B-mode"] -->|video grabber| CAP
-    subgraph WS2["WS2 · inference PC (Jetson)"]
-        CAP["capture + crop"] --> RECT["convex → linear<br/>rectification"]
-        RECT --> MODEL["representative atlas<br/>or world model"]
-        MODEL --> LOOP["closed loop<br/>budgets · stop rules"]
-        LOOP --> GUARD["jog guards"]
-    end
-    subgraph WS1["WS1 · robot PC"]
-        RC["ros2_control · 1 kHz<br/>Franka FCI"]
-    end
-    GUARD -->|"target pose · Zenoh"| RC
-    RC -->|"pose · Zenoh"| MODEL
-    RC --> ARM["Franka FR3<br/>+ probe"]
-```
+<p align="center"><img src="docs/assets/deployment.png" width="100%" alt="From the scanner's live image to one robot step"/></p>
+
+<sub>(a) The rig. (b) The Siemens scanner's live B-mode during the representative atlas run. (c) The same frame resampled into the
+simulator's 75 × 100 mm linear-array window, which is what the encoder sees. (d) WS2 plans one step; the guards check it;
+WS1 executes it at 1 kHz.</sub>
 
 **How it was deployed.**
 
@@ -242,7 +231,7 @@ python scripts/experiments/run_closed_loop.py --protocol step1-test \
 
 [`docs/reproduce.md`](docs/reproduce.md) walks through the full pipeline: patients, split,
 rendered transitions, latents, the four world models and their selection, the representative
-atlas, evaluation, and the trailer.
+atlas, evaluation, and the videos.
 
 ## Repository structure
 

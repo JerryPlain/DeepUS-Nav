@@ -18,33 +18,7 @@ the two recorded runs are in [`real_robot/runs`](../real_robot/runs).
 
 ## 1 · The rig
 
-```mermaid
-flowchart LR
-    subgraph SCAN["Siemens ACUSON Juniper"]
-        US["convex probe<br/>live B-mode"]
-    end
-    subgraph WS2["WS2 · inference PC · ROS_DOMAIN_ID=15"]
-        CAP["us_screen_pub<br/>capture + crop"] --> INF["deepusnav_inference<br/>rectify · encode · plan"]
-        INF --> AUTO["deepusnav_auto_jog<br/>budgets · stop rules"]
-        AUTO --> JOG["deepusnav_jog_adapter<br/>guards"]
-        CON["operator console"]
-        ZB2["zenoh bridge (client)"]
-    end
-    subgraph WS1["WS1 · robot PC · ROS_DOMAIN_ID=10"]
-        ZB1["zenoh bridge :7447"]
-        FR["franka_bringup<br/>ros2_control 1 kHz"]
-        ST["fr3_state<br/>/fr3/current_pose"]
-    end
-    ARM["Franka Research 3<br/>+ probe holder"]
-    US -->|"display out → video grabber"| CAP
-    JOG -->|target pose| ZB2
-    ZB2 <-->|"TCP 7447 over the lab switch"| ZB1
-    ZB1 --> FR
-    FR -->|FCI| ARM
-    ST --> ZB1
-    ZB2 -->|pose| INF
-    INF --> CON
-```
+<p align="center"><img src="assets/deployment.png" width="100%" alt="From the scanner's live image to one robot step"/></p>
 
 | | |
 |---|---|

@@ -212,6 +212,8 @@ class Stage:
         self.eps = eps
         self.actors = {}
         for key, rgb in (("atlas", ATLAS_RGB), ("wm", WM_RGB)):
+            if key not in eps:
+                continue
             def shell(r, z, n=0.18):
                 m = pv.ParametricSuperEllipsoid(xradius=r[0], yradius=r[1], zradius=r[2], n1=n, n2=n,
                                                 u_res=60, v_res=60, w_res=60)
@@ -285,9 +287,10 @@ def load_episode(path: Path) -> dict:
 CONSOLE_US = (330, 125, 1300, 1000)
 
 
-def video_frames(path: Path, size: tuple[int, int], box=None) -> tuple[list[np.ndarray], float]:
-    """Every frame of a video, cropped to ``box`` if given, then centre-cropped to ``size``'s
-    aspect and resized."""
+def video_frames(path: Path, size: tuple[int, int], box=None, stride_s: float = 0.0) -> tuple[list[np.ndarray], float]:
+    """The frames of a video, cropped to ``box`` if given, then centre-cropped to ``size``'s
+    aspect and resized. With ``stride_s`` only one frame per ``stride_s`` seconds of video is
+    kept (decoded all the same), and the returned rate is the kept one."""
     import imageio_ffmpeg
     reader = imageio_ffmpeg.read_frames(str(path))
     meta = next(reader)
@@ -295,7 +298,10 @@ def video_frames(path: Path, size: tuple[int, int], box=None) -> tuple[list[np.n
     fps = float(meta["fps"])
     out = []
     aspect = size[0] / size[1]
-    for raw in reader:
+    step = max(1, int(stride_s * fps)) if stride_s else 1
+    for n, raw in enumerate(reader):
+        if n % step:
+            continue
         im = Image.frombytes("RGB", src, raw)
         if box is not None:
             im = im.crop(box)
@@ -307,7 +313,7 @@ def video_frames(path: Path, size: tuple[int, int], box=None) -> tuple[list[np.n
             ch = round(w / aspect)
             im = im.crop((0, (h - ch) // 2, w, (h - ch) // 2 + ch))
         out.append(np.asarray(im.resize(size, Image.LANCZOS)))
-    return out, fps
+    return out, fps / step
 
 
 def main() -> None:
@@ -455,11 +461,18 @@ def main() -> None:
     vw = round(vh * 0.6)
     uw = (W - 2 * vw - 5 * GAP) // 2                        # the live-ultrasound panel
     uh = round(uw * (CONSOLE_US[3] - CONSOLE_US[1]) / (CONSOLE_US[2] - CONSOLE_US[0]))
-    real = {"atlas": video_frames(args.real_atlas, (vw, vh)), "wm": video_frames(args.real_wm, (vw, vh))}
-    live = {}
-    if args.console_atlas and args.console_wm:
-        live = {"atlas": video_frames(args.console_atlas, (uw, uh), CONSOLE_US),
-                "wm": video_frames(args.console_wm, (uw, uh), CONSOLE_US)}
+    real, live = {}, {}
+    step_s = REAL_SPEED / FPS                          # video seconds per output frame
+
+    def load_clips() -> None:
+        """Decoded on first use: segments that end before the real robot never pay for it."""
+        if real:
+            return
+        real.update(atlas=video_frames(args.real_atlas, (vw, vh), stride_s=step_s),
+                    wm=video_frames(args.real_wm, (vw, vh), stride_s=step_s))
+        if args.console_atlas and args.console_wm:
+            live.update(atlas=video_frames(args.console_atlas, (uw, uh), CONSOLE_US, stride_s=step_s),
+                        wm=video_frames(args.console_wm, (uw, uh), CONSOLE_US, stride_s=step_s))
     sys.path.insert(0, str(ROOT / "real_robot" / "rus_wm"))
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from plot_real_robot import errors as run_errors
@@ -471,6 +484,7 @@ def main() -> None:
         return frames[int(np.clip(i, 0, len(frames) - 1))]
 
     def real_panel(t: float) -> Image.Image:
+        load_clips()
         pic = Image.new("RGB", (W, PH), BG_PIC)
         d = ImageDraw.Draw(pic)
         vy = (PH - vh) // 2

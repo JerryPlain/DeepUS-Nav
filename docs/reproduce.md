@@ -132,7 +132,25 @@ Section 2 above, on `val` first and then once on `test`.
 experiments (action conditioning, one-step ranking, localisation) beside the question each
 answers.
 
-## The trailer
+## The videos
+
+The README's video (simulation beside the real robot) needs MuJoCo Menagerie's FR3 model, which
+draws the arm in the simulation, and the episode recorded by `scripts/report/record_episode.py`:
+
+```bash
+git clone --depth 1 --filter=blob:none --sparse \
+    https://github.com/google-deepmind/mujoco_menagerie third_party/mujoco_menagerie
+git -C third_party/mujoco_menagerie sparse-checkout set franka_fr3
+
+python scripts/report/render_card.py --episodes results/episodes --patient s0940 --episode 1 \
+    --phone real_robot/runs/camera/real_deployment_atlas.mp4 \
+    --console <the atlas run's console recording>.mp4 \
+    --font SourceSerif4-Regular.ttf SourceSerif4-Semibold.ttf --frames-dir frames --out docs/assets/hero
+```
+
+The arm is display only: the simulator moves the probe, and `scripts/report/_fr3.py` places the
+FR3 by inverse kinematics so that its probe sits at each logged pose (within 0.05 mm). A longer
+video with both controllers side by side in one scene:
 
 ```bash
 python scripts/report/render_trailer.py --episodes results/episodes --patient s0940 --episode 1 \
@@ -140,4 +158,4 @@ python scripts/report/render_trailer.py --episodes results/episodes --patient s0
     --real-wm real_robot/runs/camera/real_deployment_vjepa_dino.mp4 --out docs/assets/trailer
 ```
 
-It needs `pyvista` and an offscreen OpenGL (EGL or OSMesa); `--scale 2` renders 4K.
+Both need `pyvista` and an offscreen OpenGL (EGL or OSMesa); `render_trailer.py --scale 2` renders 4K.
