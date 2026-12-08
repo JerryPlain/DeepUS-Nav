@@ -23,8 +23,9 @@ logs, so no in-video number is claimed to be synchronous).
         --patient s0940 --episode 1 --real-atlas atlas.mp4 --real-wm world_model.mp4 \\
         --out docs/assets/trailer            # --scale 2: 4K;  --preview 2 6 9 14: a contact sheet
 
-writes ``<out>.mp4`` (1920 x 1080 or 3840 x 2160, 60 fps), ``<out>.gif`` (the picture only, for
-the README) and a still ``<out>.png``.
+writes ``<out>.mp4`` (1920 x 1080, 3840 x 2160 with ``--scale 2``, or the 1472 x 920 homepage card with
+``--layout card``). A long render runs as segments (``--segment K N``, then ``--join N``), and the
+join also cuts ``<out>.gif`` (the picture only, for the README) and a still ``<out>.png``.
 """
 from __future__ import annotations
 
@@ -321,6 +322,12 @@ def main() -> None:
     ap.add_argument("--gif-fps", type=float, default=10.0)
     ap.add_argument("--preview", type=float, nargs="*", default=None)
     ap.add_argument("--still", type=float, default=None, help="write only the frame at this time to <out>.png")
+    ap.add_argument("--segment", type=int, nargs=2, default=None, metavar=("K", "N"),
+                    help="render only the K-th of N equal time segments to <out>.segK.mp4, so a long "
+                         "render can run as several short processes")
+    ap.add_argument("--join", type=int, default=None, metavar="N",
+                    help="join <out>.seg0..N-1.mp4 into <out>.mp4 (stream copy) and cut the GIF and "
+                         "the still from it")
     ap.add_argument("--label-font", type=Path, nargs=2, default=None, metavar=("REGULAR", "BOLD"),
                     help="TrueType files for the text inside the picture (the homepage card sets it "
                          "in Source Serif 4); the bars keep DejaVu Sans")
@@ -518,31 +525,55 @@ def main() -> None:
 
     import imageio_ffmpeg
     n = round(SECONDS * FPS)
-    proc = subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(), "-y", "-loglevel", "error", "-f", "rawvideo",
+    ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
+    still_t = PLAY[0] + 0.55 * (PLAY[1] - PLAY[0])
+    if args.join is not None:
+        parts = [args.out.with_suffix(f".seg{k}.mp4") for k in range(args.join)]
+        listing = args.out.with_suffix(".segments.txt")
+        listing.write_text("".join(f"file '{q.resolve()}'\n" for q in parts))
+        subprocess.run([ffmpeg, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", str(listing),
+                        "-c", "copy", "-movflags", "+faststart", str(args.out.with_suffix(".mp4"))], check=True)
+        listing.unlink()
+        for q in parts:
+            q.unlink()
+        if S == 1:
+            step, gif = max(1, round(FPS / args.gif_fps)), []
+            gh = round(args.gif_width * PH / W)
+            reader = imageio_ffmpeg.read_frames(str(args.out.with_suffix(".mp4")))
+            meta = next(reader)
+            for i, raw in enumerate(reader):
+                frame = np.frombuffer(raw, np.uint8).reshape(meta["size"][1], meta["size"][0], 3)
+                if i % step == 0:
+                    gif.append(Image.fromarray(frame[BAR:H - BAR]).resize((args.gif_width, gh), Image.LANCZOS))
+                if abs(i / FPS - still_t) < 0.5 / FPS:
+                    Image.fromarray(frame).save(args.out.with_suffix(".png"))
+            pal = [g.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
+            pal[0].save(args.out.with_suffix(".gif"), save_all=True, append_images=pal[1:],
+                        duration=int(1000 / args.gif_fps), loop=0, optimize=True, disposal=1)
+        print(f"wrote {args.out}.mp4 from {args.join} segments")
+        return
+
+    first, last = 0, n
+    target = args.out.with_suffix(".mp4")
+    if args.segment is not None:
+        k, parts = args.segment
+        first, last = k * n // parts, (k + 1) * n // parts
+        target = args.out.with_suffix(f".seg{k}.mp4")
+    proc = subprocess.Popen([ffmpeg, "-y", "-loglevel", "error", "-f", "rawvideo",
                              "-pix_fmt", "rgb24", "-s", f"{W}x{H}", "-r", str(FPS), "-i", "-",
                              "-c:v", "libx264", "-crf", str(args.crf), "-preset", "slow", "-pix_fmt", "yuv420p",
-                             "-movflags", "+faststart", str(args.out.with_suffix(".mp4"))], stdin=subprocess.PIPE)
-    step, gif = max(1, round(FPS / args.gif_fps)), []
-    gh = round(args.gif_width * PH / W)
-    still_t = PLAY[0] + 0.55 * (PLAY[1] - PLAY[0])
-    for i in range(n):
+                             "-movflags", "+faststart", str(target)], stdin=subprocess.PIPE)
+    if first > 0:                       # the stage holds no history, but warm the camera and paths
+        sim_frame((first - 1) / FPS)
+    for i in range(first, last):
         t = i / FPS
-        frame = compose(t, sim_frame(t))
-        proc.stdin.write(frame.tobytes())
-        if i % step == 0:
-            gif.append(Image.fromarray(frame[BAR:H - BAR]).resize((args.gif_width, gh), Image.LANCZOS))
-        if abs(t - still_t) < 0.5 / FPS:
-            Image.fromarray(frame).save(args.out.with_suffix(".png"))
+        proc.stdin.write(compose(t, sim_frame(t)).tobytes())
         if i % FPS == 0:
             print(f"  {t:4.1f} s", flush=True)
     proc.stdin.close()
     if proc.wait() != 0:
         raise SystemExit("ffmpeg failed")
-    if S == 1:
-        pal = [g.quantize(colors=160, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE) for g in gif]
-        pal[0].save(args.out.with_suffix(".gif"), save_all=True, append_images=pal[1:],
-                    duration=int(1000 / args.gif_fps), loop=0, optimize=True, disposal=1)
-    print(f"wrote {args.out}.mp4 ({n} frames, {SECONDS:.1f} s)")
+    print(f"wrote {target} (frames {first}-{last - 1} of {n}, {SECONDS:.1f} s)")
 
 
 if __name__ == "__main__":
