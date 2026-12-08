@@ -11,7 +11,7 @@
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/trailer.mp4"><img src="docs/assets/trailer.gif" width="100%" alt="An unseen patient in simulation, both controllers step by step, and the real robot on a lumbar phantom"/></a>
+<a href="https://jerryplain.github.io/DeepUS-Nav/"><img src="docs/assets/trailer.png" width="100%" alt="An unseen patient in simulation, both controllers step by step, and the real robot on a lumbar phantom"/></a>
 
 <sub>A test patient the models never saw, built from its CT; the probe has to reach the imaging plane
 through L4 (gold). Both controllers start from the same pose: every frame is a logged step of the closed

@@ -26,6 +26,7 @@ running episode 0 first.
 from __future__ import annotations
 
 import argparse
+import pickle
 import sys
 from pathlib import Path
 
@@ -38,6 +39,12 @@ sys.path.insert(0, str(ROOT / "scripts" / "experiments"))
 import run_closed_loop as rcl
 
 from deepusnav.envs.protocol import EpisodeTrace
+
+#: What a paused episode has to carry to the next process: the environment's state
+#: (besides its random generator) and the CEM planner's. Everything else -- the patient,
+#: the models, the goal set -- is rebuilt identically from the arguments.
+ENV_STATE = ("_goal", "_cmd", "_nominal", "_params", "_step", "_distance")
+POLICY_STATE = ("_queue", "_warm", "last")
 
 
 def _inner(policy):
@@ -66,7 +73,7 @@ def _atlas_readout(policy, mu, scale):
     return u_hat, expected
 
 
-def recording_run_episode(record_dir: Path, only: set, shared_ref: dict):
+def recording_run_episode(record_dir: Path, only: set, shared_ref: dict, chunk: int = 0):
     def run_episode(env, policy, patient_id, *, max_steps=100, seed=None):
         ep = (seed - shared_ref["seed"]) // 1000 if seed is not None else 0
         if only and (patient_id, ep) not in only:
@@ -112,8 +119,25 @@ def recording_run_episode(record_dir: Path, only: set, shared_ref: dict):
                                   else np.nan)
 
         commands = [np.asarray(info.command, dtype=float)]
+        name = shared_ref["policy_name"]
+        state_file = record_dir / ".state" / f"{name}__{patient_id}__ep{ep}.pkl"
+        done = 0
+        if chunk and state_file.exists():
+            # Resume exactly where the previous process stopped: the environment's and the
+            # planner's state are small, everything heavy is rebuilt identically.
+            st = pickle.loads(state_file.read_bytes())
+            for k, v in st["env"].items():
+                setattr(env, k, v)
+            env.rng.bit_generator.state = st["env_rng"]
+            for k, v in st["policy"].items():
+                setattr(policy, k, v)
+            policy._rng.bit_generator.state = st["policy_rng"]
+            rec, trace, commands, done = st["rec"], st["trace"], st["commands"], st["done"]
+            obs, info = env._observe()
+            print(f"resumed {state_file.name} at step {done}", flush=True)
         pending_obs, pending_info = obs, info
-        for _ in range(max_steps):
+        ran, finished = 0, False
+        while done < max_steps and not (chunk and ran >= chunk):
             action = policy.act(obs, info)
             # The readout belongs to the frame the policy just acted on.
             keep(pending_obs, pending_info, policy, acted=True)
@@ -121,11 +145,23 @@ def recording_run_episode(record_dir: Path, only: set, shared_ref: dict):
             trace.record(info, reward, target_label)
             commands.append(np.asarray(info.command, dtype=float))
             pending_obs, pending_info = obs, info
+            done, ran = done + 1, ran + 1
             if terminated or truncated:
+                finished = True
                 break
+        finished = finished or done >= max_steps
+        if not finished:
+            state_file.parent.mkdir(parents=True, exist_ok=True)
+            state_file.write_bytes(pickle.dumps({
+                "env": {k: getattr(env, k) for k in ENV_STATE},
+                "env_rng": env.rng.bit_generator.state,
+                "policy": {k: getattr(policy, k) for k in POLICY_STATE},
+                "policy_rng": policy._rng.bit_generator.state,
+                "rec": rec, "trace": trace, "commands": commands, "done": done}))
+            print(f"paused at step {done}; state in {state_file}", flush=True)
+            return trace, np.stack(commands)
         keep(pending_obs, pending_info, policy, acted=False)
 
-        name = shared_ref["policy_name"]
         out = record_dir / f"{name}__{patient_id}__ep{ep}.npz"
         record_dir.mkdir(parents=True, exist_ok=True)
         np.savez_compressed(
@@ -133,6 +169,7 @@ def recording_run_episode(record_dir: Path, only: set, shared_ref: dict):
             target_label=target_label, patient=patient_id, episode=ep, policy=name,
             mu=np.asarray(mu if mu is not None else np.full(3, np.nan), dtype=float),
             scale=np.asarray(scale if scale is not None else np.full(3, np.nan), dtype=float))
+        state_file.unlink(missing_ok=True)
         print(f"recorded {out} ({len(rec['frame'])} frames, final error {rec['err'][-1]:.1f} mm)",
               flush=True)
         return trace, np.stack(commands)
@@ -150,6 +187,9 @@ def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--record-dir", type=Path, required=True)
     ap.add_argument("--only", action="append", default=[], metavar="PATIENT:EPISODE")
+    ap.add_argument("--chunk-steps", type=int, default=0,
+                    help="stop after this many steps and save the state; the next run with the "
+                         "same arguments resumes (world-model CEM policies only)")
     args = ap.parse_args(mine)
     only = {(s.split(":")[0], int(s.split(":")[1])) for s in args.only}
 
@@ -164,7 +204,7 @@ def main() -> None:
         return build(name, a, shared)
 
     rcl.build_policy = build_policy
-    rcl.run_episode = recording_run_episode(args.record_dir, only, shared_ref)
+    rcl.run_episode = recording_run_episode(args.record_dir, only, shared_ref, args.chunk_steps)
     sys.argv = [sys.argv[0], *theirs]
     rcl.main()
 

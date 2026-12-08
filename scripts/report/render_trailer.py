@@ -316,6 +316,7 @@ def main() -> None:
     ap.add_argument("--gif-width", type=int, default=640)
     ap.add_argument("--gif-fps", type=float, default=10.0)
     ap.add_argument("--preview", type=float, nargs="*", default=None)
+    ap.add_argument("--still", type=float, default=None, help="write only the frame at this time to <out>.png")
     ap.add_argument("--label-font", type=Path, nargs=2, default=None, metavar=("REGULAR", "BOLD"),
                     help="TrueType files for the text inside the picture (the homepage card sets it "
                          "in Source Serif 4); the bars keep DejaVu Sans")
@@ -490,6 +491,10 @@ def main() -> None:
         return stage.render()
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
+    if args.still is not None:
+        Image.fromarray(compose(args.still, sim_frame(args.still))).save(args.out.with_suffix(".png"))
+        print(f"wrote {args.out.with_suffix('.png')}")
+        return
     if args.preview is not None:
         shots = [Image.fromarray(compose(t, sim_frame(t))) for t in sorted(args.preview)]
         cols = 2
