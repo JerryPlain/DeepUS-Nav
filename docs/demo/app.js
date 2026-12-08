@@ -74,7 +74,8 @@ function material(kind) {
 
 function probe(colour) {
   const group = new THREE.Group();
-  const plastic = new THREE.MeshStandardMaterial({ color: 0xeef0f3, roughness: 0.35, metalness: 0.05 });
+  const tint = new THREE.Color(0xeef0f3).lerp(new THREE.Color(colour), 0.16);
+  const plastic = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.35, metalness: 0.05, transparent: true, opacity: 0.8 });
   const add = (geom, mat, z) => {
     const m = new THREE.Mesh(geom, mat);
     m.position.z = z;
@@ -169,6 +170,7 @@ function drawFrame(canvas, sprite, c, i) {
   const col = i % c.cols;
   const row = Math.floor(i / c.cols);
   const ctx = canvas.getContext("2d");
+  ctx.imageSmoothingEnabled = false; // an integer zoom of the simulated pixels, no blur
   ctx.drawImage(sprite, col * w, row * h, w, h, 0, 0, canvas.width, canvas.height);
 }
 
@@ -315,5 +317,7 @@ function tick(t) {
   for (const e of index) $("episode").add(new Option(e.label, e.tag));
   $("episode").hidden = index.length < 2;
   await load(index[0].tag);
+  const q = new URLSearchParams(location.search);
+  if (q.has("step")) setStep(+q.get("step"));
   requestAnimationFrame(tick);
 })();

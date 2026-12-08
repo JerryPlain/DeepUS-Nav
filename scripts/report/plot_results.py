@@ -102,7 +102,7 @@ def main() -> None:
     order = [3, 2, 1, 0]
     a.legend([handles[i] for i in order], [labels[i] for i in order], loc="upper left",
              fontsize=TYPE["tiny"], ncol=2, columnspacing=1.0)
-    a.set_title("(a) distance to the goal, 83 unseen patients", loc="left")
+    a.set_title(r"(a) distance to the goal $\downarrow$, 83 unseen patients", loc="left")
 
     # (b) rates
     y = np.arange(len(RATES))[::-1]
@@ -119,7 +119,7 @@ def main() -> None:
     b.set(xlim=(0, 100), xlabel="% (mean over patients)")
     b.grid(axis="y", visible=False)
     b.grid(axis="x", visible=True)
-    b.set_title("(b) rates, 95 % CI", loc="left")
+    b.set_title(r"(b) rates $\uparrow$, 95 % CI", loc="left")
     from matplotlib.lines import Line2D
     b.legend([Line2D([], [], color="#777777", lw=0, marker="|", ms=7, mew=1.0)],
              ["random actions"], loc="lower right", fontsize=TYPE["tiny"], borderaxespad=0.1)
@@ -140,7 +140,7 @@ def main() -> None:
            fontsize=TYPE["tiny"], color="#555555")
     c.set_xticks([0, 1], [lab for _, lab, _ in cols])
     c.set(xlim=(-0.75, 1.5), ylim=(0, 45), ylabel=r"final $|$error$|$ (mm)")
-    c.set_title("(c) error left, by axis", loc="left")
+    c.set_title(r"(c) error left $\downarrow$, by axis", loc="left")
 
     save(fig, args.out)
 

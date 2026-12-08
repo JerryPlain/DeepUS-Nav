@@ -81,7 +81,7 @@ def main() -> None:
     b.set_yticks([0, 50, 100, 150, 200])
     b.set(xlabel="time (s)", ylabel="distance along the spine (mm)", ylim=(0, 232), xlim=(0, 105))
     b.legend(loc="upper left", fontsize=TYPE["tiny"], handlelength=1.2)
-    b.set_title("(b) distance to L4 along the spine", loc="left")
+    b.set_title(r"(b) distance to L4 along the spine $\downarrow$", loc="left")
 
     c.axhline(0, color="#999999", lw=0.5)
     c.axvline(0, color="#999999", lw=0.5)

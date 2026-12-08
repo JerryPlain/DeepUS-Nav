@@ -22,6 +22,7 @@
     <main class="page">
       <nav class="pills">
         <a class="pill" href="https://github.com/JerryPlain/DeepUS-Nav">GitHub</a>
+        <a class="pill" href="https://huggingface.co/deepusnav">Datasets</a>
         <span class="pill">Representative atlas vs world model</span>
         <span class="pill">83 unseen CT patients</span>
         <span class="pill">Franka FR3</span>
@@ -47,17 +48,17 @@
           <div class="frames">
             <figure class="panel">
               <figcaption><span class="dot dot--atlas"></span>Representative atlas</figcaption>
-              <canvas class="frame" id="frame-atlas" width="150" height="200"></canvas>
-              <div class="readout"><b class="atlas" id="err-atlas">–</b><span>to the L4 plane</span></div>
+              <canvas class="frame" id="frame-atlas" width="300" height="400"></canvas>
+              <div class="readout"><b class="atlas" id="err-atlas">–</b><span>to the L4 plane · ↓ lower is better</span></div>
             </figure>
             <figure class="panel">
               <figcaption><span class="dot dot--wm"></span>World model</figcaption>
-              <canvas class="frame" id="frame-wm" width="150" height="200"></canvas>
-              <div class="readout"><b class="wm" id="err-wm">–</b><span>to the L4 plane</span></div>
+              <canvas class="frame" id="frame-wm" width="300" height="400"></canvas>
+              <div class="readout"><b class="wm" id="err-wm">–</b><span>to the L4 plane · ↓ lower is better</span></div>
             </figure>
           </div>
           <figure class="panel chart">
-            <figcaption>Distance to the goal, per step</figcaption>
+            <figcaption>Distance to the goal per step <span class="hint">↓ lower is better</span></figcaption>
             <canvas id="chart"></canvas>
           </figure>
         </div>
@@ -98,10 +99,10 @@
         <div class="card">
           <h2>On 83 unseen patients</h2>
           <div class="numbers">
-            <div class="num"><b><span class="atlas">62.7</span> <i>/</i> <span class="wm">30.9</span> %</b><small>end over the target vertebra</small></div>
-            <div class="num"><b><span class="atlas">37.5</span> <i>/</i> <span class="wm">49.5</span></b><small>final error, mm</small></div>
-            <div class="num"><b><span class="atlas">78.3</span> <i>/</i> <span class="wm">71.1</span> %</b><small>stay within 30 mm (dwell@30)</small></div>
-            <div class="num"><b><span class="atlas">1.45</span> <i>/</i> <span class="wm">6.72</span></b><small>seconds per step</small></div>
+            <div class="num"><b><span class="atlas">62.7</span> <i>/</i> <span class="wm">30.9</span> %</b><small>end over the target vertebra <em class="up">↑ higher is better</em></small></div>
+            <div class="num"><b><span class="atlas">37.5</span> <i>/</i> <span class="wm">49.5</span></b><small>final error, mm <em class="down">↓ lower is better</em></small></div>
+            <div class="num"><b><span class="atlas">78.3</span> <i>/</i> <span class="wm">71.1</span> %</b><small>stay within 30 mm (dwell@30) <em class="up">↑ higher is better</em></small></div>
+            <div class="num"><b><span class="atlas">1.45</span> <i>/</i> <span class="wm">6.72</span></b><small>seconds per step <em class="down">↓ lower is better</em></small></div>
           </div>
           <p class="fine">
             Patient-level means over three paired 80-step episodes each. Neither controller corrects the lateral offset: the population
@@ -121,6 +122,8 @@
 
       <footer class="foot">
         <a href="https://github.com/JerryPlain/DeepUS-Nav">Code on GitHub</a>
+        <span>·</span>
+        <a href="https://huggingface.co/deepusnav">Datasets on Hugging Face</a>
         <span>·</span>
         <a href="assets/trailer.mp4">Trailer</a>
         <span>·</span>

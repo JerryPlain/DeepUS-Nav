@@ -68,9 +68,11 @@ on the live picture (largest bright blob, a line fit to each radial edge, the ap
 they meet, face and far arcs as median radii) and pins the scale from the probe radius or
 the scanner depth. `FanRectifier` then remaps every frame with one `cv2.remap`:
 
-$$x = \Big(i - \tfrac{W}{2} + \tfrac12\Big)\,p,\qquad z = \Big(j + \tfrac12\Big)\,p,\qquad p = 0.5\ \mathrm{mm}$$
+```math
+x = \Big(i - \tfrac{W}{2} + \tfrac12\Big)\,p,\qquad z = \Big(j + \tfrac12\Big)\,p,\qquad p = 0.5\ \mathrm{mm}
+```
 
-for output column $i$ and row $j$, with pixels outside the sector set to zero. On this rig
+for output column $`i`$ and row $`j`$, with pixels outside the sector set to zero. On this rig
 the fit gave a 60 mm face radius and 0.199 mm per display pixel at 10 cm depth. Speckle
 statistics, the resolution a curved array loses with depth and oblique reflections at the
 fan's edges are not corrected.
@@ -92,11 +94,11 @@ The world-model route's appearance goal is pooled V-JEPA 2 features, so it runs 
 
 ### From an action to a robot step
 
-The policy's action $a \in [-1, 1]^3$ becomes a surface step exactly as in simulation,
+The policy's action $`a \in [-1, 1]^3`$ becomes a surface step exactly as in simulation,
 clipped to 3 mm per axis. `surface_motion.py` maps the two surface axes through the
 calibrated basis (lateral and cranio-caudal directions in the base frame, measured on the
 rig), and `auto_jog.py` publishes the in-plane translation as one jog in `fr3_link0`. The
-rotation $\Delta\alpha$ is planned but not commanded, and no depth component is sent: the
+rotation $`\Delta\alpha`$ is planned but not commanded, and no depth component is sent: the
 probe slides in the calibrated plane at constant height.
 
 Every jog passes the adapter's guards before anything moves: a fresh pose (≤ 0.5 s) and a
@@ -152,9 +154,11 @@ run and `tools/plot_run.py` draws it.
 
 The error is measured in the phantom's surface plane, against the hand-marked target:
 
-$$e = (p_{xy} - t_{xy}),\qquad \text{along the spine} = |e \cdot \hat c|,\qquad \text{lateral} = e \cdot \hat\ell$$
+```math
+e = (p_{xy} - t_{xy}),\qquad \text{along the spine} = |e \cdot \hat c|,\qquad \text{lateral} = e \cdot \hat\ell
+```
 
-with $\hat c$ and $\hat\ell$ the calibrated cranio-caudal and lateral directions. Height is
+with $`\hat c`$ and $`\hat\ell`$ the calibrated cranio-caudal and lateral directions. Height is
 ignored: on a phantom it is the surface, not an error.
 
 ## The two runs (2026-09-21)
@@ -166,10 +170,10 @@ differs.
 |---|---|---|
 | Model | V-JEPA 2 + metric head + 90,800-frame atlas | V-JEPA 2 + DINO-WM predictor |
 | Planner | CEM over a three-frame belief | one-step greedy over 8 candidates |
-| Goal | population L4 target $\mu$ | 1,998 L4 appearance exemplars, nearest $k = 5$ |
+| Goal | population L4 target $`\mu`$ | 1,998 L4 appearance exemplars, nearest $`k = 5`$ |
 | Start, along the spine | 70.3 mm | 95.3 mm |
-| **Closest along the spine** | **1.2 mm** | 95.3 mm (the start) |
-| End, along the spine | 22.9 mm | 178.0 mm |
+| **Closest along the spine** ↓ | **1.2 mm** | 95.3 mm (the start) |
+| End, along the spine ↓ | 22.9 mm | 178.0 mm |
 | Steps | 60 (budget) | 47 (the arm stopped following) |
 
 Read these as a demonstration, not a statistic:

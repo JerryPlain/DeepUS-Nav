@@ -42,7 +42,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "src"))
 
 #: the 1080p layout (pixels); ``--scale 2`` doubles every size for 4K
-BASE = {"W": 1920, "H": 1080, "BAR": 132, "GAP": 14, "RIGHT": 600}
+#: RIGHT = 2 * 300 + 3 * GAP, so each 150 x 200 frame is shown at exactly 2x (4x in 4K), pixel for pixel
+BASE = {"W": 1920, "H": 1080, "BAR": 132, "GAP": 14, "RIGHT": 642}
 #: the homepage card: the picture alone at 8:5, no bars, no captions (``--layout card``)
 CARD = {"W": 1472, "H": 920, "BAR": 0, "GAP": 12, "RIGHT": 470}
 SECONDS = 19.4
@@ -215,7 +216,8 @@ class Stage:
                 m = pv.ParametricSuperEllipsoid(xradius=r[0], yradius=r[1], zradius=r[2], n1=n, n2=n,
                                                 u_res=60, v_res=60, w_res=60)
                 return m.translate((0, 0, z), inplace=False)
-            plastic = {"color": (0.93, 0.94, 0.95), "smooth_shading": True, "specular": 0.6,
+            tint = np.array(rgb) / 255.0
+            plastic = {"color": tuple(0.85 + 0.12 * tint), "smooth_shading": True, "specular": 0.6,
                            "specular_power": 40, "diffuse": 0.85, "ambient": 0.12}
             body = [pl.add_mesh(shell((39, 9.5, 11), -11), **plastic),              # transducer head
                     pl.add_mesh(shell((27, 8.5, 9), -27, 0.3), **plastic),          # neck
@@ -250,7 +252,7 @@ class Stage:
             M = pv.vtkmatrix_from_array(T)
             for actor in a["body"]:
                 actor.user_matrix = M
-                actor.GetProperty().SetOpacity(show_probes)
+                actor.GetProperty().SetOpacity(0.55 * show_probes)
             a["plane"].user_matrix = M
             a["plane"].texture = self._texture(ep["frame"][i])
             a["plane"].GetProperty().SetOpacity(show_probes)
@@ -258,9 +260,9 @@ class Stage:
                 self.pl.remove_actor(a["path"])
                 a["path"] = None
             if i >= 1:
-                pts = ep["pose"][: i + 1, :3, 3] - 1.5 * ep["pose"][: i + 1, :3, 2]
+                pts = ep["pose"][: i + 1, :3, 3] - 2.5 * ep["pose"][: i + 1, :3, 2]
                 line = pv.lines_from_points(pts)
-                a["path"] = self.pl.add_mesh(line.tube(radius=1.3), color=tuple(c / 255 for c in a["rgb"]),
+                a["path"] = self.pl.add_mesh(line.tube(radius=2.0), color=tuple(c / 255 for c in a["rgb"]),
                                              ambient=0.4, smooth_shading=True)
 
     def camera(self, pos, focal, up) -> None:
@@ -328,9 +330,9 @@ def main() -> None:
     ap.add_argument("--join", type=int, default=None, metavar="N",
                     help="join <out>.seg0..N-1.mp4 into <out>.mp4 (stream copy) and cut the GIF and "
                          "the still from it")
-    ap.add_argument("--label-font", type=Path, nargs=2, default=None, metavar=("REGULAR", "BOLD"),
-                    help="TrueType files for the text inside the picture (the homepage card sets it "
-                         "in Source Serif 4); the bars keep DejaVu Sans")
+    ap.add_argument("--font", type=Path, nargs=2, default=None, metavar=("REGULAR", "BOLD"),
+                    help="TrueType files for all text, e.g. Source Serif 4 Regular and Semibold "
+                         "(github.com/adobe-fonts/source-serif, OFL); default DejaVu Sans")
     args = ap.parse_args()
 
     S = args.scale
@@ -360,11 +362,11 @@ def main() -> None:
         """One full turn, easing down onto the working view; then a slow drift."""
         if t < ORBIT:
             u = smoother(t / ORBIT)
-            az, el, dist = 215 + 360 * u - 360, 24 + 16 * u, 800 - 140 * u
+            az, el, dist = 178 + 360 * u - 360, 26 + 28 * u, 800 - 130 * u
             focal = (1 - u) * centre + u * work_focal
         else:
             u = (t - ORBIT) / (SECONDS - ORBIT)
-            az, el, dist = 215 + 18 * u, 40 + 4 * u, 660 - 50 * u
+            az, el, dist = 178 + 14 * u, 54 + 4 * u, 670 - 50 * u
             focal = work_focal
         a, e = math.radians(az), math.radians(el)
         pos = focal + dist * (math.cos(e) * (math.cos(a) * right + math.sin(a) * cran) + math.sin(e) * up)
@@ -380,11 +382,13 @@ def main() -> None:
          "caption": ImageFont.truetype(font_path, 24 * S), "label": ImageFont.truetype(font_path, 18 * S),
          "num": ImageFont.truetype(bold_path, 30 * S), "big": ImageFont.truetype(bold_path, 52 * S),
          "tiny": ImageFont.truetype(font_path, 17 * S)}
-    if args.label_font:
-        reg, bold = (str(f) for f in args.label_font)
-        F.update(label=ImageFont.truetype(reg, 20 * S), tiny=ImageFont.truetype(reg, 18 * S),
-                 num=ImageFont.truetype(bold, 31 * S),
-                 big=ImageFont.truetype(bold, (46 if args.layout == "card" else 54) * S))
+    if args.font:
+        reg, bold = (str(f) for f in args.font)
+        F = {"title": ImageFont.truetype(bold, 31 * S), "small": ImageFont.truetype(reg, 21 * S),
+             "caption": ImageFont.truetype(reg, 26 * S), "label": ImageFont.truetype(reg, 20 * S),
+             "num": ImageFont.truetype(bold, 32 * S),
+             "big": ImageFont.truetype(bold, (46 if args.layout == "card" else 54) * S),
+             "tiny": ImageFont.truetype(reg, 18 * S)}
 
     # ---- the right column: two frames and the distance so far
     fw = (RIGHT - 3 * GAP) // 2
@@ -392,7 +396,10 @@ def main() -> None:
 
     def frame_img(frame: np.ndarray) -> Image.Image:
         g = np.clip(np.asarray(frame, float) / max(np.percentile(frame, 99.5), 1.0), 0, 1) ** 0.8
-        return Image.fromarray((g * 255).astype(np.uint8)).convert("RGB").resize((fw, fh), Image.LANCZOS)
+        img = Image.fromarray((g * 255).astype(np.uint8)).convert("RGB")
+        # An integer zoom keeps every simulated pixel sharp; anything else is resampled.
+        exact = fw % frame.shape[1] == 0 and fh == fw * frame.shape[0] // frame.shape[1]
+        return img.resize((fw, fh), Image.NEAREST if exact else Image.LANCZOS)
 
     def column(k: int, alpha: float) -> Image.Image:
         col = Image.new("RGB", (RIGHT, PH), BG_PIC)
@@ -407,7 +414,7 @@ def main() -> None:
             d.rectangle((x, y0, x + fw - 1, y0 + fh - 1), outline=(48, 52, 62), width=max(1, S))
             err = float(eps[key]["err"][k])
             d.text((x, y0 + fh + 12 * S), f"{err:5.1f} mm", font=F["num"], fill=rgb)
-            d.text((x, y0 + fh + 50 * S), "to the L4 plane", font=F["tiny"], fill=MUTED)
+            d.text((x, y0 + fh + 50 * S), "to L4 · lower is better", font=F["tiny"], fill=MUTED)
         # distance so far, both controllers
         py0, py1 = y0 + fh + 86 * S, PH - 34 * S
         px0, px1 = GAP + 44 * S, RIGHT - GAP

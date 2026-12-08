@@ -8,6 +8,7 @@
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org)
 [![ROS 2](https://img.shields.io/badge/ROS%202-Jazzy-22314E?logo=ros&logoColor=white)](real_robot/rus_wm)
 [![Robot](https://img.shields.io/badge/robot-Franka%20FR3-555555)](docs/deployment.md)
+[![Dataset](https://img.shields.io/badge/%F0%9F%A4%97%20dataset-deepusnav-FFD21E)](https://huggingface.co/deepusnav)
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
@@ -20,8 +21,10 @@ phantom, filmed by phone at 20&times; speed.
 <a href="docs/assets/trailer.mp4">Full video (1080p, 60 fps)</a> &middot; <a href="docs/assets/trailer_4k.mp4">4K</a>
 &middot; <code>scripts/report/render_trailer.py</code></sub>
 
-**[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)**: replay the closed loop on an unseen patient,
-step by step, with both controllers side by side.
+**[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/deepusnav)** ·
+**[Trained weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)**
+
+If DeepUS-Nav is useful to you, please consider giving it a ⭐ — it helps others find it.
 
 </div>
 
@@ -50,8 +53,9 @@ sees, on the **same frozen encoder and the same planner**:
   (chance 65.3 mm).
 - **World models done properly.** DINO-WM and V-JEPA 2-AC predictors reimplemented and
   trained on two frozen encoders, selected on validation, planned with MPC around CEM.
-- **CT-based simulation at scale.** 417 TotalSegmentator patients, ultrasound rendered from
-  each CT on the fly, patient-level splits, every number recomputed from per-episode ledgers.
+- **Open data, built from CT.** 417 TotalSegmentator patients and 8.76 M rendered ultrasound
+  transitions, released on Hugging Face; patient-level splits, every number recomputed from
+  per-episode ledgers.
 - **Moved unchanged to a real robot.** A ROS 2 stack on a Franka FR3 with a convex probe:
   screen capture, fan rectification into the simulator's window, guarded jogs. Along the
   spine the atlas closed 70.3 mm to 1.2 mm; the world model drifted from 95.3 to 178 mm.
@@ -59,24 +63,26 @@ sees, on the **same frozen encoder and the same planner**:
 ## How it works
 
 Both controllers share a frozen **V-JEPA 2 ViT-L** encoder and a **CEM planner** (300
-samples, 10 iterations, top 30) over a surface action $a = (\Delta x, \Delta z, \Delta\alpha)$
+samples, 10 iterations, top 30) over a surface action $`a = (\Delta x, \Delta z, \Delta\alpha)`$
 of at most 3 mm and 0.1 rad. Only the cost differs.
 
-**World model.** A predictor $f_\theta$ imagines the next latent, $\hat z_{t+1} = f_\theta(z_t, a)$,
+**World model.** A predictor $`f_\theta`$ imagines the next latent, $`\hat z_{t+1} = f_\theta(z_t, a)`$,
 and the cost is the distance to an appearance goal: the 1,998 training frames taken within
 15 mm of the population L4 target,
-$C_\mathrm{WM}(a) = \tfrac15 \sum_{g \in \mathrm{kNN}_5} \lVert \hat z_{t+1} - g \rVert$.
+$`C_\mathrm{WM}(a) = \tfrac15 \sum_{g \in \mathrm{kNN}_5} \lVert \hat z_{t+1} - g \rVert`$.
 Four predictors (DINOv2 or V-JEPA 2, times the DINO-WM or V-JEPA 2-AC recipe) were trained on
 292 patients; V-JEPA 2 + DINO-WM was selected on validation.
 
-**Representative atlas.** A metric head $g_\phi$ (16,384 → 512 → 512 → 32) is trained so that
+**Representative atlas.** A metric head $`g_\phi`$ (16,384 → 512 → 512 → 32) is trained so that
 embedding distance equals anatomical distance,
-$\big(\lVert g_\phi(x_i) - g_\phi(x_j) \rVert - \lVert (u_i - u_j) \odot s \rVert\big)^2 \to \min$.
-A new frame retrieves its 32 nearest atlas frames with canonical positions $u_j$ and weights
-$w_j$; each candidate action moves them by the probe's own odometry $A\,\Delta x(a)$, and the
-cost is the expected anatomical distance to the population target $\mu$:
+$`\big(\lVert g_\phi(x_i) - g_\phi(x_j) \rVert - \lVert (u_i - u_j) \odot s \rVert\big)^2 \to \min`$.
+A new frame retrieves its 32 nearest atlas frames with canonical positions $`u_j`$ and weights
+$`w_j`$; each candidate action moves them by the probe's own odometry $`A\,\Delta x(a)`$, and the
+cost is the expected anatomical distance to the population target $`\mu`$:
 
-$$C_\mathrm{atlas}(a) = \sum_j w_j \,\big\lVert \big(u_j + A\,\Delta x(a) - \mu\big) \odot s \big\rVert$$
+```math
+C_\mathrm{atlas}(a) = \sum_j w_j \,\big\lVert \big(u_j + A\,\Delta x(a) - \mu\big) \odot s \big\rVert
+```
 
 Neighbours split between L3 and L5 stay two hypotheses instead of averaging onto a false L4.
 [`docs/architecture.md`](docs/architecture.md) gives the full design: the simulated task,
@@ -86,19 +92,20 @@ the canonical frame, both representations, the selection on validation and the a
 
 83 test patients, three paired 80-step episodes each, the same start poses for both
 controllers. Patient-level means; paired differences with a 95 % patient-bootstrap interval.
+↑ higher is better, ↓ lower is better.
 
 <p align="center"><img src="docs/assets/results.png" width="100%" alt="Distance to the goal, rates and per-axis error"/></p>
 
 | | World model | Representative atlas | Δ [95 % CI] |
 |---|:---:|:---:|:---:|
-| 30-mm reach (%) | 75.3 | 81.7 | +6.4 [−1.2, +14.3] |
-| dwell@30, primary (%) | 71.1 | **78.3** | +7.2 [+0.8, +14.1] |
-| Final error (mm) | 49.5 | **37.5** | −12.8 [−17.4, −8.0] |
-| At target level (%) | 30.9 | **62.7** | +31.7 [+23.7, +39.8] |
-| L4 in final image (%) | 47.0 | **71.9** | +24.9 [+17.3, +32.5] |
-| Cranio-caudal error (mm) | 26.9 | **14.2** | −12.8 [−16.2, −9.2] |
-| Lateral error (mm) | 34.2 | **27.8** | −6.4 [−11.4, −1.4] |
-| Time per step (s) | 6.72 | **1.45** | |
+| 30-mm reach (%) ↑ | 75.3 | 81.7 | +6.4 [−1.2, +14.3] |
+| dwell@30, primary (%) ↑ | 71.1 | **78.3** | +7.2 [+0.8, +14.1] |
+| Final error (mm) ↓ | 49.5 | **37.5** | −12.8 [−17.4, −8.0] |
+| At target level (%) ↑ | 30.9 | **62.7** | +31.7 [+23.7, +39.8] |
+| L4 in final image (%) ↑ | 47.0 | **71.9** | +24.9 [+17.3, +32.5] |
+| Cranio-caudal error (mm) ↓ | 26.9 | **14.2** | −12.8 [−16.2, −9.2] |
+| Lateral error (mm) ↓ | 34.2 | **27.8** | −6.4 [−11.4, −1.4] |
+| Time per step (s) ↓ | 6.72 | **1.45** | |
 
 Random actions reach 30 mm in 9.4 % of episodes and end over the target vertebra in 28.1 %.
 
@@ -129,8 +136,8 @@ passes a guarded jog adapter before the real-time controller moves.
 | | Representative atlas | World model |
 |---|:---:|:---:|
 | Start, along the spine | 70.3 mm | 95.3 mm |
-| **Closest along the spine** | **1.2 mm** | 95.3 mm |
-| End, along the spine | 22.9 mm | 178.0 mm |
+| **Closest along the spine** ↓ | **1.2 mm** | 95.3 mm |
+| End, along the spine ↓ | 22.9 mm | 178.0 mm |
 
 One run per controller: a demonstration, not a statistic. The world model ran its one-step
 greedy planner because CEM did not fit the Jetson's time budget, the atlas used a three-frame
@@ -153,20 +160,35 @@ NumPy and SciPy; PyTorch is imported on the first rendered frame.
 [`setup/README.md`](setup/README.md) explains each piece of the runtime. The ROS 2 package
 in [`real_robot/rus_wm`](real_robot/rus_wm) builds separately in a ROS 2 Jazzy workspace.
 
-## Data and checkpoints
+## Datasets
 
-Neither is in the repository.
+DeepUS-Nav builds its own data from public CT, and both datasets are open on Hugging Face
+(CC BY 4.0), ready to download and use:
 
-- **Patients.** 417 subjects of [TotalSegmentator v2.0.1](https://doi.org/10.5281/zenodo.6802613)
-  (CC BY 4.0) with all five lumbar vertebrae reachable from the back, split 292 / 42 / 83 at
-  the patient level; `scripts/data/prepare_patients.py` turns each case into the bundle the
-  simulator reads. Ultrasound is rendered at run time, never stored.
-- **Encoders.** DINOv2 ViT-S/14 and V-JEPA 2 ViT-L from their own releases
-  (`scripts/data/fetch_encoders.py`), kept frozen.
-- **Trained weights** are a [release](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0):
-  the four world-model predictors, the representative atlas (metric head, 90,800-frame bank,
-  held-out check) and the appearance goal set. Their manifests, training arguments and
-  checksums are tracked in [`checkpoints/`](checkpoints).
+| Dataset | What it holds | Size |
+|---|---|---|
+| [🤗 **deepusnav/spine-assets**](https://huggingface.co/datasets/deepusnav/spine-assets) | 417 lumbar-spine patients from TotalSegmentator v2.0.1: CT at 1.5 mm, labels, the back surface, L1–L5 targets, the patient-level split (292 / 42 / 83) | 38 GB |
+| [🤗 **deepusnav/spine-us-transitions**](https://huggingface.co/datasets/deepusnav/spine-us-transitions) | 8,757,000 simulated ultrasound transitions $`(I_t, a_t, I_{t+1})`$: random-walk rollouts and counterfactual 8-action fans, with probe states and true distances | 69 GB |
+
+```bash
+pip install -U "huggingface_hub[cli]"
+huggingface-cli download deepusnav/spine-assets         --repo-type dataset --local-dir data
+huggingface-cli download deepusnav/spine-us-transitions --repo-type dataset --local-dir data/out/main
+```
+
+<p align="center"><img src="docs/assets/dataset.png" width="100%" alt="A patient from CT, a rollout and a counterfactual fan"/></p>
+
+[`docs/dataset.md`](docs/dataset.md) explains how they were built, step by step: the cohort
+selection (1,228 CTs → 417 patients), the skin surface and the probe's state space, the
+ultrasound renderer and its randomisation, the two kinds of transition, the QC every shard
+passed, and how the latents, the world-model windows and the 90,800-frame representative
+atlas are derived from them.
+
+**Checkpoints.** The trained weights are a [release](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0):
+the four world-model predictors, the representative atlas (metric head, 90,800-frame bank,
+held-out check) and the appearance goal set, with checksums in [`checkpoints/`](checkpoints).
+The frozen encoders, DINOv2 ViT-S/14 and V-JEPA 2 ViT-L, come from their own releases
+(`scripts/data/fetch_encoders.py`).
 
 ## Reproduce
 
@@ -201,7 +223,7 @@ DeepUS-Nav/
 ├── real_robot/            ROS 2 package (rus_wm) and the two recorded runs
 ├── results/               per-episode ledgers and the tables generated from them
 ├── checkpoints/           manifests and checksums of the released weights
-├── docs/                  architecture, deployment, reproduction, figures, demo page
+├── docs/                  architecture, dataset, deployment, reproduction, figures, demo page
 └── tests/                 unit tests, no GPU, data or weights needed
 ```
 

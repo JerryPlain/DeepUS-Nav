@@ -57,6 +57,16 @@ loader imports. [`setup/README.md`](../setup/README.md) explains each piece of t
 
 ### 1 · Patients
 
+The prepared patients and the rendered transitions are on Hugging Face; downloading them
+replaces steps 1-3 ([`dataset.md`](dataset.md)):
+
+```bash
+huggingface-cli download deepusnav/spine-assets         --repo-type dataset --local-dir data
+huggingface-cli download deepusnav/spine-us-transitions --repo-type dataset --local-dir data/out/main
+```
+
+To build them yourself instead:
+
 ```bash
 bash scripts/data/fetch_data.sh totalseg     # TotalSegmentator v2.0.1 (CC BY 4.0), 23.6 GB
 python scripts/data/prepare_patients.py --cases data_raw/totalsegmentator_v201 \
