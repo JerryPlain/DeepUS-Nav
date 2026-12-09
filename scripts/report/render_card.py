@@ -338,8 +338,7 @@ def main() -> None:
         g = float(smoother((t - t_reach) / 0.5))
         img = Image.new("RGB", (COL * SS, H * SS), PANEL)
         d = ImageDraw.Draw(img)
-        dot(d, M + 6, 40, 6, BLUE)
-        text(d, (M + 20, 28), "Representative atlas", "title", INK)
+        text(d, (M, 28), "Navigating to L4", "title", INK)
         text(d, (COL - M, 31), f"step {k}", "sub", MUTED, "ra")
         text(d, (M, 60), "simulation  ·  a test patient the models never saw, built from its CT", "sub", FAINT)
         # the two tiles, equal size, a label pair under each
@@ -349,10 +348,15 @@ def main() -> None:
         for (x, y) in TILES:
             d.rectangle(((x - 1) * SS, (y - 1) * SS, (x + TW) * SS, (y + TH) * SS), outline=RULE, width=SS)
         ly = TILE_Y + TH + 12
-        text(d, (TILES[0][0], ly), "what the probe sees", "label", INK)
-        text(d, (TILES[0][0], ly + 21), "the atlas's simulated B-mode, this step", "note", MUTED)
+        text(d, (TILES[0][0], ly), "what the arm's probe sees", "label", INK)
+        text(d, (TILES[0][0], ly + 21), "simulated B-mode; the arm runs the atlas", "note", MUTED)
         text(d, (TILES[1][0], ly), "where each probe is", "label", INK)
-        text(d, (TILES[1][0], ly + 21), "this patient's spine, seen from the back", "note", MUTED)
+        x = TILES[1][0]
+        for name, c in (("atlas", BLUE), ("world model", RED)):
+            dot(d, x + 4, ly + 29, 4, c)
+            text(d, (x + 12, ly + 21), name, "note", MUTED)
+            x += 12 + d.textlength(name, font=F["note"]) / SS + 12
+        text(d, (x, ly + 21), "·  from the back", "note", MUTED)
         # the two distances to the target, one under each tile
         d.line((M * SS, (READ_Y - 38) * SS, (COL - M) * SS, (READ_Y - 38) * SS), fill=RULE, width=SS)
         text(d, (M, READ_Y - 26), "distance to the L4 plane", "note", FAINT)

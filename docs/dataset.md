@@ -21,6 +21,15 @@ Both land where the code reads them (`data/patients`, `data/splits/full.json`,
 
 <p align="center"><img src="assets/dataset.png" width="100%" alt="From CT to patients, transitions and training data"/></p>
 
+## Why build it from CT
+
+Learning and judging probe navigation needs three things real scanning cannot supply at scale:
+the exact anatomical position of every frame, for hundreds of patients; action-conditioned
+transitions $`(I_t, a_t, I_{t+1})`$, including what *several* actions would have shown from the
+same state; and enough unseen patients to evaluate on. A CT supplies the anatomy, so every frame
+rendered from it comes with its pose, its vertebra labels and its exact distance to the target,
+and any number of probe motions can be tried from any state.
+
 ## 1 · Patients from CT
 
 The patients come from [TotalSegmentator v2.0.1](https://zenodo.org/records/10047292): 1,228

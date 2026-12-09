@@ -190,6 +190,36 @@ anything moves.
 Operator tools (`rus_wm/tools/`) cover calibration, the autonomous-run driver, recording and
 plotting; [`tools/README.md`](../real_robot/rus_wm/tools/README.md) lists each one.
 
+### ROS 2 interface
+
+<p align="center"><img src="assets/system.png" width="100%" alt="The two workstations, the Zenoh link and the topics of one control step"/></p>
+
+| Topic / service | Type | From → to | Rate |
+|---|---|---|---|
+| **WS1 → WS2** (over Zenoh) | | | |
+| `/fr3/current_pose` | `geometry_msgs/PoseStamped` | `fr3_state` → jog adapter, pose throttle, console | 100 Hz |
+| `/fr3/joint_states` | `sensor_msgs/JointState` | `fr3_state` → console | |
+| `/fr3/state/external_wrench`, `/fr3/state/mode` | `geometry_msgs/WrenchStamped`, `std_msgs/String` | `fr3_state` → console | |
+| `/fr3/operator/stop`, `/fr3/operator/reset` | `std_srvs/Trigger` (services) | console → WS1 | on demand |
+| **WS2 → WS1** (over Zenoh) | | | |
+| `/topic_joint_velocity_controller/target_pose` | `geometry_msgs/PoseStamped` | jog adapter → `topic_joint_velocity_controller` | one per accepted step |
+| **On WS2** | | | |
+| `/frame_grabber/us_img` | `sensor_msgs/Image` | `us_screen_pub` → inference, console | 15 Hz, sensor QoS |
+| `/frame_grabber/screen` | `sensor_msgs/Image` | `us_screen_pub` → `fan_fit.py` (the whole display) | reliable, depth 1 |
+| `/fr3/current_pose_throttled` | `geometry_msgs/PoseStamped` | `pose_throttle` → inference | 10 Hz, sample and hold |
+| `/deepusnav/inference/encoder_input` | `sensor_msgs/Image` | inference → the session's bag (the rectified 75 × 100 mm frame the encoder saw) | 1 Hz |
+| `/deepusnav/atlas/localisation` | `std_msgs/String` (JSON) | inference → auto-jog, console, tools | 1 Hz, latched |
+| `/deepusnav/inference/action_proposal` | `std_msgs/Float32MultiArray` | inference → the bag only; not wired to the jog adapter | 1 Hz |
+| `/deepusnav/inference/status` | `std_msgs/String` | inference → console, auto-jog | |
+| `/deepusnav/operator/jog_command` | `geometry_msgs/Vector3Stamped` | auto-jog (or the console's buttons) → jog adapter | ≤ 1 per step |
+| `/deepusnav/operator/jog_status` | `std_msgs/String` | jog adapter → auto-jog, console | |
+| `/deepusnav/auto/status` | `std_msgs/String` | auto-jog → console, `auto_cli.py` | latched |
+| `/deepusnav/auto/set_armed`, `/deepusnav/inference/set_enabled` | `std_srvs/SetBool` (services) | console, tools → auto-jog, inference | on demand |
+
+All names and limits live in one file,
+[`config/deepusnav_console.yaml`](../real_robot/rus_wm/config/deepusnav_console.yaml), which also lists
+the topics each session records to a bag.
+
 ### From a convex sector to the atlas's window
 
 The atlas was built on SonoGym's linear array: 150 × 200 pixels at 0.5 mm, 75 mm by 100 mm, the

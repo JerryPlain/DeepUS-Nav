@@ -139,6 +139,27 @@ $`\ell_s(u) = \sum_j w_j \exp(-\|(u - u_j) \odot s\|^2 / 2h^2)`$ with $`h = 10`$
 belief is their product along the motion. The headline controller uses $`K = 1`$; the real
 robot used $`K = 3`$.
 
+### Why each choice
+
+- **A 4 × 4 grid of frozen tokens**: coarse enough to average speckle away, fine enough to keep
+  where in the image the bright bone surfaces are.
+- **A metric head instead of a position regressor**: a regressor unsure between L3 and L5 answers
+  with their average, a confident and wrong L4; retrieval in a metric space can only answer with
+  places training patients actually were.
+- **Regressing the distance instead of a contrastive loss**: no temperature and no positive
+  threshold to tune, and the embedding stays in millimetres. The scale $`s`$ is the population
+  mean, so the target is one metric across patients.
+- **32 hypotheses instead of one point**: neighbours split between L3 and L5 stay two hypotheses.
+- **Motion from the robot, not the image**: the probe knows how it moves; nothing has to be
+  imagined.
+- **The goal pose, not the vertebra's centroid, as the target**: matching the centroid's surface
+  position leaves L4 more than 3 mm out of the image plane in 84 % of patients; the solved pose
+  makes L4 the most visible vertebra in 98.3 % of them (63.3 % otherwise).
+- **The expected distance of all hypotheses, not the distance of their mean**: the mean of a
+  belief split between L3 and L5 sits on L4.
+
+Each is tested in the README's ablations.
+
 ## 5 · What the comparison shows
 
 On 83 unseen patients the representative atlas ends closer (final error 37.5 vs 49.5 mm),
