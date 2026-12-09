@@ -14,14 +14,17 @@
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="Left: an FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold. Right: the same model on the real FR3 over a lumbar phantom, with the scanner's live B-mode"/></a>
+<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold; then the same model on the real FR3 over a lumbar phantom, beside the scanner's live B-mode"/></a>
 
-<sub><b>Left, simulation:</b> the representative atlas on a test patient the models never saw, built from
-its CT (lumbar spine inside the skin, L4 in gold, the target plane outlined); the inset is the B-mode
-image the model was given at each logged step. The simulator moves the probe directly; the FR3 is drawn
-around it, placed by inverse kinematics at every logged probe pose. <b>Right, real robot:</b> the same
-model on a Franka FR3 over a lumbar phantom, at 11&times; speed, with the scanner's live B-mode.
-<a href="docs/assets/hero.mp4">Full video</a> &middot; <code>scripts/report/render_card.py</code></sub>
+<sub><b>Simulation:</b> a test patient the models never saw, built from its CT (lumbar spine inside the
+skin, L4 in gold, the target plane outlined). After one turn around the scene, the representative atlas
+steps from its start towards L4; beside it, the B-mode image it was given at each logged step and its
+distance to the L4 plane, with the world model's from the same start. The simulator moves the probe
+directly; the FR3 is drawn around it, placed by inverse kinematics at every logged probe pose.
+<b>Real robot:</b> the same model on a Franka FR3 over a lumbar phantom (14&times; speed), with the
+scanner's live B-mode and the distance to L4 along the spine from the run's log.
+<a href="docs/assets/hero.mp4">Full video</a> &middot; <a href="docs/assets/trailer.mp4">both controllers side by side</a>
+&middot; <code>scripts/report/render_card.py</code></sub>
 
 **[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)** ·
 **[Trained weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)**

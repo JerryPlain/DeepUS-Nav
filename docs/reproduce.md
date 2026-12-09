@@ -155,7 +155,12 @@ video with both controllers side by side in one scene:
 ```bash
 python scripts/report/render_trailer.py --episodes results/episodes --patient s0940 --episode 1 \
     --real-atlas real_robot/runs/camera/real_deployment_atlas.mp4 \
-    --real-wm real_robot/runs/camera/real_deployment_vjepa_dino.mp4 --out docs/assets/trailer
+    --real-wm real_robot/runs/camera/real_deployment_vjepa_dino.mp4 \
+    --console-atlas <the atlas run's console recording>.mp4 \
+    --console-wm <the world-model run's console recording>.mp4 \
+    --font SourceSerif4-Regular.ttf SourceSerif4-Semibold.ttf --frames-dir frames --out docs/assets/trailer
 ```
 
-Both need `pyvista` and an offscreen OpenGL (EGL or OSMesa); `render_trailer.py --scale 2` renders 4K.
+Both need `pyvista` and an offscreen OpenGL (EGL or OSMesa). Both keep their frames in
+`--frames-dir` and resume from them; `--shard K N` splits one render over N processes (run the
+same command once more without `--shard` to encode). `render_trailer.py --scale 2` renders 4K.

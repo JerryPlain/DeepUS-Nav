@@ -76,7 +76,7 @@ class RobotStage:
     IMG_W, IMG_D = 75.0, 100.0
 
     def __init__(self, scene: dict, goal_T: np.ndarray, size: tuple[int, int], fr3_dir=None,
-                 skin_alpha=(0.07, 0.50), shadows=True):
+                 skin_alpha=(0.07, 0.50), shadows=True, rgb=ATLAS_RGB):
         import pyvista as pv
         self.pv = pv
         pv.OFF_SCREEN = True
@@ -87,6 +87,7 @@ class RobotStage:
         self.W = world_from_ct(scene, goal_T)
         self.q = HOME.copy()
         self.size = size
+        self.rgb = rgb                           # the controller's colour: the probe's band and its path
         pl = pv.Plotter(off_screen=True, window_size=size, lighting="none")
         pl.set_background(tuple(c / 255 for c in BG))
         pl.enable_anti_aliasing("ssaa")
@@ -185,7 +186,7 @@ class RobotStage:
         self.probe = [pl.add_mesh(shell((39, 11, 11), -11), **plastic),
                       pl.add_mesh(shell((28, 11, 9), -27, 0.3), **plastic),
                       pl.add_mesh(shell((19, 14, 25), -55, 0.35), **plastic),
-                      pl.add_mesh(shell((15, 10.3, 2.6), -38, 0.3), color=tuple(c / 255 for c in ATLAS_RGB),
+                      pl.add_mesh(shell((15, 10.3, 2.6), -38, 0.3), color=tuple(c / 255 for c in rgb),
                                   smooth_shading=True, specular=0.4, ambient=0.3),
                       pl.add_mesh(shell((38.6, 9.2, 0.8), -0.6, 0.1), color=(0.16, 0.17, 0.19),
                                   smooth_shading=True),
@@ -274,7 +275,7 @@ class RobotStage:
         if path_ct is not None and len(path_ct) >= 2:
             pts = np.c_[path_ct, np.ones(len(path_ct))] @ self.W.T
             self.path = self.pl.add_mesh(pv.Spline(pts[:, :3], 4 * len(pts)).tube(radius=2.2),
-                                         color=tuple(c / 255 for c in ATLAS_RGB), ambient=0.45,
+                                         color=tuple(c / 255 for c in self.rgb), ambient=0.45,
                                          smooth_shading=True)
 
     def camera(self, pos, focal, up=(0, 0, 1), view_angle=30.0) -> None:

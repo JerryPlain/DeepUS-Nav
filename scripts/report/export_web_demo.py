@@ -48,9 +48,11 @@ def display_frame(goal_T: np.ndarray, centre: np.ndarray) -> np.ndarray:
 
 
 def decimate(v: np.ndarray, f: np.ndarray, keep: float, smooth: int = 15):
+    """Smooth away the CT's voxel staircase (Taubin: no shrinking), decimate, smooth the result."""
     import pyvista as pv
     mesh = pv.PolyData(v, np.hstack([np.full((len(f), 1), 3), f]).astype(np.int64).ravel())
-    mesh = mesh.smooth(n_iter=smooth).decimate(1 - keep).clean()
+    mesh = mesh.smooth_taubin(n_iter=4 * smooth, pass_band=0.02).decimate(1 - keep)
+    mesh = mesh.smooth_taubin(n_iter=smooth, pass_band=0.05).clean()
     faces = mesh.faces.reshape(-1, 4)[:, 1:]
     return np.asarray(mesh.points, np.float32), np.asarray(faces, np.uint32)
 
@@ -106,7 +108,7 @@ def main() -> None:
         zc = float(np.median(v[:, 2]))
         if name != "skin" and not z0 + 20 < zc < z1 - 20:
             continue
-        keep = 0.18 if name == "skin" else 0.12
+        keep = 0.18 if name == "skin" else 0.22
         dv, df = decimate(v, f, keep, smooth=30 if name == "skin" else 15)
         manifest["meshes"][name] = {"positions": put(to_display(dv)), "index": put(df),
                                     "kind": "skin" if name == "skin" else
