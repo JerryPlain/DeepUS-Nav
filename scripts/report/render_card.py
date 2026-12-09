@@ -5,8 +5,8 @@
         --font Regular.ttf Semibold.ttf --frames-dir frames --out card
 
 A 1472 x 920 loop. On the left, a test patient the models never saw, built from its CT (L4 in
-gold, the target plane outlined), and an FR3 holding the probe, the whole arm in view while the
-camera moves slowly in. The representative atlas's recorded episode plays from its start towards
+gold, the target plane outlined), and an FR3 holding the probe, the whole arm in view from one
+camera that only drifts a little. The representative atlas's recorded episode plays from its start towards
 L4, one step and then a pause, the way the real robot moves. On the right, read from the logs of
 that episode and of the world model's from the same start, at every step:
 
@@ -47,12 +47,9 @@ LEFT = 820                           # the scene on the left, the panel on the r
 COL = W - LEFT - GAP
 FPS = 30
 SS = 2                               # the panel is drawn at 2x and downsampled: smooth lines and text
-SPLIT = (0.4, 1.3)                   # s: the panel slides in ...
-DOLLY = (0.0, 2.0)                   # s: ... while the camera moves in
-SIM = (1.6, 7.9)                     # s: the logged steps play
+SIM = (0.8, 7.1)                     # s: the logged steps play
 STEP_S, MOVE = 0.30, 0.72            # s per logged step; the share of it spent moving (then a pause)
-CAM_END = 9.2                        # s: the camera's drift ends; the last state is held
-SECONDS = 10.2
+SECONDS = 9.4                        # the last state is held after the steps; the loop has no fades
 REACH = 30.0                         # mm: the reach radius of the evaluation
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 BG, PANEL, TILE = (9, 11, 15), (12, 15, 21), (6, 8, 11)
@@ -227,13 +224,14 @@ def main() -> None:
              "wm": smap.px(smap.mm_of_world(wm["pose"][:n_show, :3, 3]))}
 
     def camera(t: float):
-        """Slowly in from a three-quarter view that keeps the whole arm, the spine and L4 in frame."""
-        u = smoother((t - DOLLY[0]) / (DOLLY[1] - DOLLY[0]))
-        v = smoother((t - DOLLY[1]) / (CAM_END - DOLLY[1]))
-        az = -34 + 10 * u + 5 * v
-        el = 30 + 4 * u + 1 * v
-        dist = 2300 - 500 * u - 80 * v
-        focal = np.array([400.0, 0.0, 560.0]) + u * np.array([20.0, 10.0, 30.0])
+        """One three-quarter view that keeps the whole arm, the spine and L4 in frame, drifting a
+        little and back over the loop. The framing never changes, so neither does the scene's
+        brightness, and the loop closes without a jump."""
+        w = math.sin(2 * math.pi * t / SECONDS)
+        az = -21 + 2.5 * w
+        el = 34.5
+        dist = 1760 - 25 * w
+        focal = np.array([420.0, 10.0, 590.0])
         a, e = math.radians(az), math.radians(el)
         pos = focal + dist * np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)])
         return pos, focal, (0.0, 0.0, 1.0)
@@ -386,7 +384,7 @@ def main() -> None:
         path = np.vstack([P[: k + 1, :3, 3], pose_at(s)[None, :3, 3]]) if s > 0 else None
         stage.set_state(pose_at(s), ep["frame"][k], path, q=joint[i])
         stage.glow(float(smoother((t - t_reach) / 0.5)))
-        stage.camera(*camera(min(t, CAM_END)))
+        stage.camera(*camera(t))
         img = Image.fromarray((np.asarray(stage.render(), np.float32) * vig).astype(np.uint8))
         if cached is not None:
             cached.parent.mkdir(parents=True, exist_ok=True)
@@ -395,15 +393,12 @@ def main() -> None:
         return img
 
     def frame(t: float) -> np.ndarray:
-        a = float(smoother((t - SPLIT[0]) / (SPLIT[1] - SPLIT[0])))
+        """The scene and the panel side by side from the first frame to the last."""
         pic = Image.new("RGB", (W, H), BG)
-        sim = sim_render(t)
-        sim_w = round(W - a * (COL + GAP))
-        pic.paste(sim.crop(((W - sim_w) // 2, 0, (W - sim_w) // 2 + sim_w, H)), (0, 0))
-        if a > 0:
-            pic.paste(panel(t), (round(W - a * COL), 0))
-        fade = float(min(1.0, smoother(t / 0.4), smoother((SECONDS - t) / 0.5)))
-        return (np.asarray(pic, float) * fade).astype(np.uint8)
+        x0 = (W - LEFT) // 2
+        pic.paste(sim_render(t).crop((x0, 0, x0 + LEFT, H)), (0, 0))
+        pic.paste(panel(t), (W - COL, 0))
+        return np.asarray(pic)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.still is not None:
