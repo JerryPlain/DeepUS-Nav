@@ -141,8 +141,8 @@ class RobotStage:
                 continue
             m = m.smooth(n_iter=15).decimate(0.3)
             if name == "L4":
-                pl.add_mesh(m, color=tuple(c / 255 for c in GOLD), smooth_shading=True, specular=0.5,
-                            specular_power=25, ambient=0.35, diffuse=0.8)
+                self.l4 = pl.add_mesh(m, color=tuple(c / 255 for c in GOLD), smooth_shading=True,
+                                      specular=0.5, specular_power=25, ambient=0.35, diffuse=0.8)
             else:
                 pl.add_mesh(m, color=(0.93, 0.90, 0.83), smooth_shading=True, specular=0.3,
                             specular_power=20, ambient=0.25, diffuse=0.8)
@@ -151,8 +151,8 @@ class RobotStage:
         w, d = self.IMG_W / 2, self.IMG_D
         corners = np.array([[-w, 0, 0, 1], [w, 0, 0, 1], [w, 0, d, 1], [-w, 0, d, 1]], float)
         gc = (corners @ (self.W @ goal_T).T)[:, :3]
-        pl.add_mesh(pv.lines_from_points(np.vstack([gc, gc[:1]])).tube(radius=0.9),
-                    color=tuple(c / 255 for c in GOLD), ambient=0.7)
+        self.goal_line = pl.add_mesh(pv.lines_from_points(np.vstack([gc, gc[:1]])).tube(radius=0.9),
+                                     color=tuple(c / 255 for c in GOLD), ambient=0.7)
         self.goal_fill = pl.add_mesh(pv.PolyData(gc, np.array([4, 0, 1, 2, 3])),
                                      color=tuple(c / 255 for c in GOLD), opacity=0.10, ambient=1.0)
 
@@ -241,6 +241,17 @@ class RobotStage:
                                         radius=16.0, height=frame_z - 30, resolution=40),
                             color=(0.70, 0.72, 0.75), smooth_shading=True, specular=0.6,
                             specular_power=40, ambient=0.2)
+
+    def glow(self, a: float) -> None:
+        """Light up L4 and the target plane (a in [0, 1]), e.g. once the logged error is within
+        the reach radius. Display only."""
+        self.l4.GetProperty().SetAmbient(0.35 + 0.45 * a)
+        self.goal_fill.GetProperty().SetOpacity(0.10 + 0.22 * a)
+        self.goal_line.GetProperty().SetAmbient(0.7 + 0.3 * a)
+
+    def world(self, p_ct: np.ndarray) -> np.ndarray:
+        """A CT point (mm) in the world frame."""
+        return (self.W @ np.r_[np.asarray(p_ct, float)[:3], 1.0])[:3]
 
     def _texture(self, frame: np.ndarray):
         g = np.clip(np.asarray(frame, float) / max(np.percentile(frame, 99.5), 1.0), 0, 1) ** 0.75

@@ -12,6 +12,8 @@ One take, about 24 s:
     18.4 - 24.4 s  the real robot: phone videos of the two phantom runs, side by side, both at the
                    same speed-up, with each run's live B-mode and its distances along the spine.
 
+``--sim-only`` ends after the simulation, at 19.2 s (the README links that version).
+
 The probe poses, the B-mode frames and the errors are the logged steps of `record_episode.py`;
 the numbers and frames shown are those of the last logged step reached. Display-only: the arm
 (the simulator moves the probe directly; ``_fr3.py`` places an FR3 by inverse kinematics so that
@@ -243,6 +245,8 @@ def main() -> None:
     ap.add_argument("--shard", type=int, nargs=2, default=None, metavar=("K", "N"),
                     help="with --frames-dir: render only frames i with i %% N == K, then stop (no video), so "
                          "several processes can share a render; a run without --shard finishes it")
+    ap.add_argument("--sim-only", action="store_true",
+                    help="end after the simulation: no real-robot part (the README's video)")
     ap.add_argument("--font", type=Path, nargs=2, default=None, metavar=("REGULAR", "BOLD"),
                     help="TrueType files for all text, e.g. Source Serif 4 Regular and Semibold "
                          "(github.com/adobe-fonts/source-serif, OFL); default DejaVu Sans")
@@ -255,7 +259,8 @@ def main() -> None:
     PH = H - 2 * BAR
     PW = (W - RIGHT - 3 * GAP) // 2                  # one controller's scene
     FPS = args.fps
-    n_frames = round(SECONDS * FPS)
+    seconds = REAL[0] + 0.8 if args.sim_only else SECONDS
+    n_frames = round(seconds * FPS)
 
     eps = {"atlas": load_episode(args.episodes / f"{args.atlas_policy}__{args.patient}__ep{args.episode}.npz"),
            "wm": load_episode(args.episodes / f"{args.wm_policy}__{args.patient}__ep{args.episode}.npz")}
@@ -414,7 +419,7 @@ def main() -> None:
 
     def sim_frame(t: float) -> Image.Image | None:
         """The left part of the picture: the wide shot, then the two controllers."""
-        if t >= REAL[1]:
+        if t >= REAL[1] and not args.sim_only:
             return None
         i = min(round(t * FPS), n_frames - 1)
         a = float(smoother((t - SPLIT[0]) / (SPLIT[1] - SPLIT[0])))
@@ -443,7 +448,7 @@ def main() -> None:
 
     def compose(t: float, sim: Image.Image | None) -> np.ndarray:
         split = float(smoother((t - SPLIT[0]) / (SPLIT[1] - SPLIT[0])))
-        realw = float(smoother((t - REAL[0]) / (REAL[1] - REAL[0])))
+        realw = 0.0 if args.sim_only else float(smoother((t - REAL[0]) / (REAL[1] - REAL[0])))
         pic = Image.new("RGB", (W, PH), BG_PIC)
         if realw < 1 and sim is not None:
             pic.paste(sim.crop((0, 0, min(sim.width, W), PH)), (0, 0))
@@ -453,7 +458,7 @@ def main() -> None:
             rp = real_panel(t)
             pic = Image.blend(pic, rp, realw) if realw < 1 else rp
         canvas = Image.new("RGB", (W, H), BG_CANVAS)
-        fade = float(min(1.0, t / 0.6, (SECONDS - t) / 0.6)) if args.preview is None else 1.0
+        fade = float(min(1.0, t / 0.6, (seconds - t) / 0.6)) if args.preview is None else 1.0
         canvas.paste(Image.fromarray((np.asarray(pic, float) * max(fade, 0.0)).astype(np.uint8)), (0, BAR))
         d = ImageDraw.Draw(canvas)
         d.text((48 * S, (BAR - 32 * S) / 2), "DeepUS-Nav", font=F["title"], fill=(236, 238, 242))
@@ -524,7 +529,7 @@ def main() -> None:
         proc.stdin.close()
         if proc.wait() != 0:
             raise SystemExit("ffmpeg failed")
-    print(f"wrote {out} ({n_frames} frames, {SECONDS:.1f} s)")
+    print(f"wrote {out} ({n_frames} frames, {seconds:.1f} s)")
 
 
 if __name__ == "__main__":

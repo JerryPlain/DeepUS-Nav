@@ -134,8 +134,8 @@ answers.
 
 ## The videos
 
-The README's video (simulation beside the real robot) needs MuJoCo Menagerie's FR3 model, which
-draws the arm in the simulation, and the episode recorded by `scripts/report/record_episode.py`:
+The README's video needs MuJoCo Menagerie's FR3 model, which draws the arm in the simulation, and
+the episodes recorded by `scripts/report/record_episode.py`:
 
 ```bash
 git clone --depth 1 --filter=blob:none --sparse \
@@ -143,14 +143,12 @@ git clone --depth 1 --filter=blob:none --sparse \
 git -C third_party/mujoco_menagerie sparse-checkout set franka_fr3
 
 python scripts/report/render_card.py --episodes results/episodes --patient s0940 --episode 1 \
-    --phone real_robot/runs/camera/real_deployment_atlas.mp4 \
-    --console <the atlas run's console recording>.mp4 \
     --font SourceSerif4-Regular.ttf SourceSerif4-Semibold.ttf --frames-dir frames --out docs/assets/hero
 ```
 
 The arm is display only: the simulator moves the probe, and `scripts/report/_fr3.py` places the
-FR3 by inverse kinematics so that its probe sits at each logged pose (within 0.05 mm). A longer
-video with both controllers side by side in one scene:
+FR3 by inverse kinematics so that its probe sits at each logged pose (within 0.05 mm). The video
+with both controllers side by side (`--sim-only` drops its real-robot ending, as the README's does):
 
 ```bash
 python scripts/report/render_trailer.py --episodes results/episodes --patient s0940 --episode 1 \
