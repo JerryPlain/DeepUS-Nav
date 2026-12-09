@@ -21,8 +21,8 @@ ATLAS_RGB = (68, 119, 170)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 SPINE = LUMBAR + ("T12", "T11", "T10", "S1", "sacrum")
 #: the floor: Genesis-like navy checks, faded into the background with distance
-BG = (66, 87, 117)
-CHECK = ((86, 113, 150), (58, 79, 110))
+BG = (17, 20, 27)
+CHECK = ((64, 82, 108), (46, 60, 82))
 #: link 7 -> the probe face: the flange, a 50 mm holder (pink, like the rig's printed one), the 80 mm
 #: probe; the array at -45 deg
 ADAPTER_MM, PROBE_MM = 50.0, 80.0
@@ -57,7 +57,7 @@ def world_from_ct(scene: dict, goal_T: np.ndarray, probe_xy=(470.0, 0.0), table_
     return T
 
 
-def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(3500.0, 8000.0), centre=(300.0, 0.0)):
+def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(1400.0, 3600.0), centre=(300.0, 0.0)):
     """A checker texture for a square floor of side ``extent`` mm, centred at the origin; row 0
     is the floor's -y edge."""
     xs = ((np.arange(n, dtype=np.float32) + 0.5) / n * extent - extent / 2)
@@ -102,7 +102,7 @@ class RobotStage:
         tex = pv.Texture(floor_texture(extent=ext))
         tex.mipmap = True
         tex.interpolate = True
-        pl.add_mesh(floor, texture=tex, ambient=0.72, diffuse=0.55, specular=0.05)
+        pl.add_mesh(floor, texture=tex, ambient=0.55, diffuse=0.55, specular=0.05)
 
         def poly(v, f):
             return pv.PolyData(v, np.hstack([np.full((len(f), 1), 3), f]).astype(np.int64).ravel())
@@ -208,11 +208,11 @@ class RobotStage:
 
     def _lights(self, shadows: bool) -> None:
         pv, pl = self.pv, self.pl
-        key = pv.Light(position=(1400, -1500, 2600), focal_point=(400, 0, 300), intensity=1.30,
+        key = pv.Light(position=(1400, -1500, 2600), focal_point=(400, 0, 300), intensity=0.95,
                        light_type="scene light")
         key.positional = True
         key.cone_angle = 40
-        fill = pv.Light(position=(-1500, 1200, 1400), focal_point=(400, 0, 300), intensity=0.65,
+        fill = pv.Light(position=(-1500, 1200, 1400), focal_point=(400, 0, 300), intensity=0.35,
                         light_type="scene light")
         rim = pv.Light(position=(600, 2600, 900), focal_point=(400, 0, 300), intensity=0.30,
                        light_type="scene light")
@@ -230,8 +230,8 @@ class RobotStage:
                                               zradius=CUSHION_MM / 2, n1=0.12, n2=0.12,
                                               u_res=80, v_res=80, w_res=80)
         pl.add_mesh(cushion.translate((cx, cy, top - CUSHION_MM / 2), inplace=False),
-                    color=(0.60, 0.63, 0.68), smooth_shading=True, specular=0.25, specular_power=12,
-                    ambient=0.35, diffuse=0.75)
+                    color=(0.31, 0.34, 0.40), smooth_shading=True, specular=0.25, specular_power=12,
+                    ambient=0.25, diffuse=0.75)
         frame_z = top - CUSHION_MM
         pl.add_mesh(pv.Box((x0 + 20, x1 - 20, y0 + 20, y1 - 20, frame_z - 30, frame_z)),
                     color=(0.55, 0.57, 0.60), specular=0.5, specular_power=30, ambient=0.2)
@@ -325,5 +325,5 @@ class RobotStage:
         for a in translucent:
             a.SetVisibility(True)
         full = self._shot()
-        shade = gaussian_filter(np.clip((lit + 4.0) / (flat + 4.0), 0.55, 1.0), 1.6)
+        shade = gaussian_filter(np.clip((lit + 4.0) / (flat + 4.0), 0.35, 1.0), 1.6)
         return Image.fromarray(np.clip(full * shade[..., None], 0, 255).astype(np.uint8))
