@@ -222,15 +222,15 @@ class RobotStage:
     def _couch(self, b) -> None:
         """A low examination couch under the body: a dark cushion on a slim frame and four legs."""
         pv, pl = self.pv, self.pl
-        x0, x1 = b[0] - 70.0, b[1] + 70.0
-        y0, y1 = b[2] - 150.0, b[3] + 150.0
+        x0, x1 = b[0] - 40.0, b[1] + 40.0
+        y0, y1 = b[2] - 90.0, b[3] + 90.0
         top = COUCH_Z
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         cushion = pv.ParametricSuperEllipsoid(xradius=(x1 - x0) / 2, yradius=(y1 - y0) / 2,
                                               zradius=CUSHION_MM / 2, n1=0.12, n2=0.12,
                                               u_res=80, v_res=80, w_res=80)
         pl.add_mesh(cushion.translate((cx, cy, top - CUSHION_MM / 2), inplace=False),
-                    color=(0.23, 0.25, 0.29), smooth_shading=True, specular=0.25, specular_power=12,
+                    color=(0.31, 0.34, 0.40), smooth_shading=True, specular=0.25, specular_power=12,
                     ambient=0.25, diffuse=0.75)
         frame_z = top - CUSHION_MM
         pl.add_mesh(pv.Box((x0 + 20, x1 - 20, y0 + 20, y1 - 20, frame_z - 30, frame_z)),

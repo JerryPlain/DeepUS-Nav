@@ -50,6 +50,15 @@ python scripts/report/plot_atlas.py --episode results/episodes/retrieval_single_
     --out docs/assets/atlas
 ```
 
+The cost maps (the README's *Why appearance is not enough*) render a grid of probe positions over the
+same patient's back and score each frame with both controllers' costs; every finished row is kept
+in the cache, so a stopped run resumes (about 900 frames: minutes on a GPU, about an hour on CPU):
+
+```bash
+python scripts/report/plot_cost_maps.py --patient s0940 --device cuda \
+    --cache results/analysis/cost_maps_s0940.npz --out docs/assets/cost_maps
+```
+
 ## 3 · The full pipeline
 
 ### Environment
@@ -155,7 +164,9 @@ python scripts/report/render_card.py --episodes results/episodes --patient s0940
 ```
 
 The arm is display only: the simulator moves the probe, and `scripts/report/_fr3.py` places the
-FR3 by inverse kinematics so that its probe sits at each logged pose (within 0.05 mm). The video
+FR3 by inverse kinematics so that its probe sits at each logged pose (within 0.05 mm). The spine map
+beside it needs the patient bundle in `data/patients`: it carries L1–L5 up to the skin and maps
+them, and both probes' logged positions, into the canonical spine frame. The video
 with both controllers side by side (`--sim-only` drops its real-robot ending, as the README's does):
 
 ```bash

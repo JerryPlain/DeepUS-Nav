@@ -14,11 +14,12 @@
 [![Tests](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml/badge.svg)](https://github.com/JerryPlain/DeepUS-Nav/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 
-<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold, beside the B-mode it sees and its distance to the target"/></a>
+<a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold, beside the B-mode it sees, both probes on the spine and their distances to the target"/></a>
 
-<sub>The representative atlas on a test patient built from its CT (L4 in gold, target plane outlined),
-beside the B-mode it sees at each step and its distance to L4 next to the world model's from the same
-start. The simulator moves the probe; the FR3 is drawn around it by inverse kinematics.
+<sub>The representative atlas on a test patient built from its CT (L4 in gold, target plane outlined).
+Right: the B-mode it sees at each step; where its probe (blue) and the world model's (red, same start)
+are on this patient's spine, seen from the back; and both distances to L4. The simulator moves the
+probe; the FR3 is drawn around it by inverse kinematics.
 <a href="docs/assets/hero.mp4">Full video</a> &middot; <a href="docs/assets/trailer.mp4">both controllers</a>
 &middot; the real robot is <a href="#real-robot">below</a>.</sub>
 
@@ -131,6 +132,21 @@ separates their results is the representation.
 30, repeat 10 times; execute the best action; observe the new frame; plan again. The horizon
 is one step: the probe never commits to more than one 3 mm move before it looks again.
 
+**What each controller sees, and what it predicts.** A test patient is a CT, not a set of stored
+images: at every step the simulator renders the B-mode at wherever the probe now is. Both
+controllers start from the same pose, so their first frame is the same; after that each sees where
+its own moves took it. For each candidate move, they predict different things:
+
+| | World model | Representative atlas |
+|---|---|---|
+| Sees | the current frame, through the frozen encoder | the same |
+| Predicts | **what it will see**: the encoder features of the next frame (a feature vector, not an image) | **where it will be**: its 32 guesses of the probe's position on the spine, each moved by the robot's own motion |
+| Scores that by | how much it looks like L4: its distance to 1,998 training frames taken near L4 | how far it is from L4: the expected distance of the guesses to the population L4 target |
+| Works if | L4 looks different from its neighbours | the guesses are close to the truth |
+
+The first condition does not hold: L3, L4 and L5 look alike in ultrasound
+([why appearance is not enough](#why-appearance-is-not-enough)).
+
 ### World model: predict what the next view looks like
 
 A predictor $`f_\theta`$ imagines the encoder's tokens after an action,
@@ -229,6 +245,35 @@ gives the formal definitions, the canonical frame and the metrics.
 - **A population prior has a floor.** The L4 target itself varies across patients by 19.7 mm
   laterally and 15.2 mm along the spine (s.d.). The atlas's cranio-caudal error is at that
   floor; neither controller corrects the lateral offset.
+
+### Why appearance is not enough
+
+<p align="center"><img src="docs/assets/cost_maps.png" width="100%" alt="True distance, the world model's goal cost and the atlas's cost over one test patient's back"/></p>
+
+<sub>Test patient s0940: every probe position over its lumbar back, at the goal's in-plane angle.
+(a) The true distance to the L4 plane. (b) The world model's goal cost of the true frame at each
+position: what it would score if it predicted that frame perfectly. (c) The atlas's expected distance
+to L4 for that frame. Darker is closer by that measure; gold: L4's outline under the skin; lines: the
+two recorded episodes from the same start. On these 925 positions the rank correlation with (a) is
+0.36 for the world model and 0.66 for the atlas. <code>scripts/report/plot_cost_maps.py</code></sub>
+
+The world model does not fail because it predicts badly. Even scored on the true next frame, as if
+its prediction were perfect, "how much it looks like L4" says little about how far L4 is:
+
+- **It barely tracks the distance.** Over 42 validation patients, the rank correlation between this
+  cost and the true distance is 0.26 within a patient; for the atlas's cost it is 0.65
+  ([cost landscape](results/runs/val/cost_landscape.md)).
+- **Near the target it cannot rank moves.** 10–30 mm from L4, it orders the true outcomes of eight
+  candidate moves at chance: AUC 0.509, 95 % CI [0.496, 0.522]
+  ([local ranking](results/runs/val/local_ranking.md)).
+- **A better goal image makes it worse.** Given this patient's own L4 view as its goal, which no
+  bedside has, it reaches dwell@30 in 49.0 % of test episodes, against 71.1 % with the population
+  goal.
+
+**The takeaway: to navigate, the probe has to know where it is, not only what it sees.** L3, L4 and
+L5 look alike, so a goal defined by appearance is often met one vertebra away (the world model ends
+at an adjacent level in 55.8 % of test episodes, the atlas in 34.1 %); a goal defined by position is
+not.
 
 ### Ablations
 
@@ -533,6 +578,7 @@ python scripts/report/record_episode.py --record-dir results/episodes --only s09
     --policies retrieval_single_cem atlas_goal_image --patients s0940 --episodes 2
 python scripts/report/plot_atlas.py --episode results/episodes/retrieval_single_cem__s0940__ep1.npz \
     --out docs/assets/atlas
+python scripts/report/plot_cost_maps.py --patient s0940 --device cuda --out docs/assets/cost_maps
 python scripts/report/render_card.py --episodes results/episodes --font Regular.ttf Bold.ttf --out docs/assets/hero
 ```
 
