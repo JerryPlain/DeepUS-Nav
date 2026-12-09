@@ -42,6 +42,14 @@ python scripts/report/record_episode.py --record-dir results/episodes --only s09
   --patients s0940 --episodes 2
 ```
 
+The recording also keeps the atlas's 32 hypotheses and their weights at every step, which the
+atlas figure draws:
+
+```bash
+python scripts/report/plot_atlas.py --episode results/episodes/retrieval_single_cem__s0940__ep1.npz \
+    --out docs/assets/atlas
+```
+
 ## 3 · The full pipeline
 
 ### Environment

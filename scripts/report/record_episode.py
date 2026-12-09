@@ -7,8 +7,9 @@ controller saw and decided at every step:
 - the simulated B-mode frame the policy was given, and the label slice under it;
 - the probe pose (4 x 4, world mm), the command state (x, z, alpha) and the true error;
 - the controller's own readout: for the atlas, the belief's estimated position in the
-  canonical spine frame and its expected distance to the population L4 target; for the
-  world model, the lowest goal cost the planner found.
+  canonical spine frame, its expected distance to the population L4 target, and the
+  hypotheses behind both (the retrieved atlas frames' canonical positions and weights,
+  ``hyp_u`` and ``hyp_w``); for the world model, the lowest goal cost the planner found.
 
 Nothing here changes what the policy does; the recorded trace is checked against the
 episode's metrics. One npz per (policy, patient, episode) goes to ``--record-dir``.
@@ -45,6 +46,8 @@ from deepusnav.envs.protocol import EpisodeTrace
 #: the models, the goal set -- is rebuilt identically from the arguments.
 ENV_STATE = ("_goal", "_cmd", "_nominal", "_params", "_step", "_distance")
 POLICY_STATE = ("_queue", "_warm", "last")
+#: the atlas's single-step posterior is stored with this many hypotheses (``--neighbours``)
+HYPOTHESES = 32
 
 
 def _inner(policy):
@@ -73,6 +76,18 @@ def _atlas_readout(policy, mu, scale):
     return u_hat, expected
 
 
+def _atlas_hypotheses(policy, k: int = HYPOTHESES):
+    """The single-step posterior itself: ``k`` canonical positions and their normalised
+    weights, padded with NaN (and cut to ``k``) so every step stores the same shape."""
+    u, w = np.full((k, 3), np.nan), np.full(k, np.nan)
+    hist = getattr(_inner(policy), "history", None)
+    if hist:
+        rows_u, weights, _ = hist[-1]
+        rows_u, weights = np.asarray(rows_u, float)[:k], np.asarray(weights, float)[:k]
+        u[:len(rows_u)], w[:len(weights)] = rows_u, weights / max(weights.sum(), 1e-12)
+    return u, w
+
+
 def recording_run_episode(record_dir: Path, only: set, shared_ref: dict, chunk: int = 0):
     def run_episode(env, policy, patient_id, *, max_steps=100, seed=None):
         ep = (seed - shared_ref["seed"]) // 1000 if seed is not None else 0
@@ -93,7 +108,7 @@ def recording_run_episode(record_dir: Path, only: set, shared_ref: dict, chunk: 
         trace.record(info, 0.0, target_label)
         mu, scale = shared_ref.get("mu"), shared_ref.get("scale")
         rec = {k: [] for k in ("frame", "labels", "pose", "command", "goal", "err", "err_xy",
-                               "u_hat", "expected_mm", "wm_cost")}
+                               "u_hat", "expected_mm", "hyp_u", "hyp_w", "wm_cost")}
 
         def keep(obs, info, policy, acted):
             o = np.asarray(obs)
@@ -114,6 +129,10 @@ def recording_run_episode(record_dir: Path, only: set, shared_ref: dict, chunk: 
                 u, e = np.full(3, np.nan), np.nan
             rec["u_hat"].append(u)
             rec["expected_mm"].append(e)
+            hu, hw = _atlas_hypotheses(policy) if acted and mu is not None else (
+                np.full((HYPOTHESES, 3), np.nan), np.full(HYPOTHESES, np.nan))
+            rec["hyp_u"].append(hu)
+            rec["hyp_w"].append(hw)
             last = getattr(policy, "last", None)
             rec["wm_cost"].append(float(last) if acted and np.ndim(last) == 0 and last is not None
                                   else np.nan)

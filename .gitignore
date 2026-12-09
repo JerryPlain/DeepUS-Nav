@@ -66,3 +66,6 @@ env/
 # partial renders
 /docs/assets/*.seg*.mp4
 /docs/assets/*.segments.txt
+
+# Local re-recordings (episodes with the atlas hypotheses, CPU runs)
+/results/episodes_hyp/
