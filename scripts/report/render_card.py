@@ -19,7 +19,7 @@ Once the logged distance is within 30 mm, L4 and the target plane light up.
 
 Display only: the FR3 (``_fr3.py`` places it by inverse kinematics so that its probe sits at each
 logged pose, within 0.05 mm; between two logged poses the probe moves on a straight line and a
-slerp, ``_robot_scene.py``), the colours, lights, camera and vignette, the panel's layout, the
+slerp, ``_robot_scene.py``), the colours, lights and camera, the panel's layout, the
 B-mode's display stretch, and the spine map's silhouettes (this patient's L1-L5 labels carried up
 to the skin and mapped into the canonical frame).
 
@@ -47,13 +47,13 @@ LEFT = 820                           # the scene on the left, the panel on the r
 COL = W - LEFT - GAP
 FPS = 30
 SS = 2                               # the panel is drawn at 2x and downsampled: smooth lines and text
-SPLIT = (0.4, 1.3)                   # s: the panel slides in ...
-DOLLY = (0.0, 2.0)                   # s: ... while the camera moves in
+DOLLY = (0.0, 2.0)                   # s: the camera moves in
 SIM = (1.6, 7.9)                     # s: the logged steps play
 STEP_S, MOVE = 0.30, 0.72            # s per logged step; the share of it spent moving (then a pause)
 CAM_END = 9.2                        # s: the camera's drift ends; the last state is held
 SECONDS = 10.2
 REACH = 30.0                         # mm: the reach radius of the evaluation
+EXPOSURE = 0.88                      # a gamma on the 3-D render: a little brighter (display only)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 BG, PANEL, TILE = (20, 25, 34), (27, 33, 44), (10, 13, 18)
 INK, MUTED, FAINT, GRID, RULE = (236, 239, 244), (160, 167, 180), (120, 128, 142), (50, 57, 71), (64, 71, 86)
@@ -69,13 +69,6 @@ CURVE = (76, 688, COL - M, 852)
 #: the spine map: lateral x cranio-caudal millimetres from the population L4 target, cranial up
 MAP_MM_PER_PX = 140.0 / TW
 MAP_CC0 = 6.0                        # mm: the cranio-caudal value at the tile's centre
-
-
-def vignette(size: tuple[int, int], strength: float) -> np.ndarray:
-    w, h = size
-    y, x = np.mgrid[0:h, 0:w].astype(np.float32)
-    r = np.hypot((x - w / 2) / (0.62 * w), (y - h / 2) / (0.62 * h))
-    return (1.0 - strength * smooth(r - 0.45))[..., None].astype(np.float32)
 
 
 def mix(a, b, t):
@@ -374,7 +367,6 @@ def main() -> None:
         img = curve(img, s, g)
         return img.resize((COL, H), Image.LANCZOS)
 
-    vig = vignette((W, H), 0.12)
 
     def sim_render(t: float) -> Image.Image:
         i = min(round(t * FPS), n_frames - 1)
@@ -387,7 +379,7 @@ def main() -> None:
         stage.set_state(pose_at(s), ep["frame"][k], path, q=joint[i])
         stage.glow(float(smoother((t - t_reach) / 0.5)))
         stage.camera(*camera(min(t, CAM_END)))
-        img = Image.fromarray((np.asarray(stage.render(), np.float32) * vig).astype(np.uint8))
+        img = Image.fromarray((255.0 * (np.asarray(stage.render(), np.float32) / 255.0) ** EXPOSURE).astype(np.uint8))
         if cached is not None:
             cached.parent.mkdir(parents=True, exist_ok=True)
             img.save(cached.with_suffix(".tmp.png"))
@@ -395,15 +387,12 @@ def main() -> None:
         return img
 
     def frame(t: float) -> np.ndarray:
-        a = float(smoother((t - SPLIT[0]) / (SPLIT[1] - SPLIT[0])))
+        """The scene and the panel side by side from the first frame, no fades: the loop stays lit."""
         pic = Image.new("RGB", (W, H), BG)
-        sim = sim_render(t)
-        sim_w = round(W - a * (COL + GAP))
-        pic.paste(sim.crop(((W - sim_w) // 2, 0, (W - sim_w) // 2 + sim_w, H)), (0, 0))
-        if a > 0:
-            pic.paste(panel(t), (round(W - a * COL), 0))
-        fade = float(min(1.0, smoother(t / 0.4), smoother((SECONDS - t) / 0.5)))
-        return (np.asarray(pic, float) * fade).astype(np.uint8)
+        x0 = (W - LEFT) // 2
+        pic.paste(sim_render(t).crop((x0, 0, x0 + LEFT, H)), (0, 0))
+        pic.paste(panel(t), (W - COL, 0))
+        return np.asarray(pic)
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.still is not None:

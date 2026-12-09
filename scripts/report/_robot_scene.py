@@ -21,7 +21,7 @@ ATLAS_RGB = (68, 119, 170)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 SPINE = LUMBAR + ("T12", "T11", "T10", "S1", "sacrum")
 #: the floor: Genesis-like navy checks, faded into the background with distance
-BG = (34, 44, 60)
+BG = (66, 87, 117)
 CHECK = ((86, 113, 150), (58, 79, 110))
 #: link 7 -> the probe face: the flange, a 50 mm holder (pink, like the rig's printed one), the 80 mm
 #: probe; the array at -45 deg
@@ -57,7 +57,7 @@ def world_from_ct(scene: dict, goal_T: np.ndarray, probe_xy=(470.0, 0.0), table_
     return T
 
 
-def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(2200.0, 4800.0), centre=(300.0, 0.0)):
+def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(3500.0, 8000.0), centre=(300.0, 0.0)):
     """A checker texture for a square floor of side ``extent`` mm, centred at the origin; row 0
     is the floor's -y edge."""
     xs = ((np.arange(n, dtype=np.float32) + 0.5) / n * extent - extent / 2)
@@ -208,11 +208,11 @@ class RobotStage:
 
     def _lights(self, shadows: bool) -> None:
         pv, pl = self.pv, self.pl
-        key = pv.Light(position=(1400, -1500, 2600), focal_point=(400, 0, 300), intensity=1.15,
+        key = pv.Light(position=(1400, -1500, 2600), focal_point=(400, 0, 300), intensity=1.30,
                        light_type="scene light")
         key.positional = True
         key.cone_angle = 40
-        fill = pv.Light(position=(-1500, 1200, 1400), focal_point=(400, 0, 300), intensity=0.55,
+        fill = pv.Light(position=(-1500, 1200, 1400), focal_point=(400, 0, 300), intensity=0.65,
                         light_type="scene light")
         rim = pv.Light(position=(600, 2600, 900), focal_point=(400, 0, 300), intensity=0.30,
                        light_type="scene light")
