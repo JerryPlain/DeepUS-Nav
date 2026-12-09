@@ -7,8 +7,8 @@
 A 1472 x 920 loop:
 
 1. **the scene**: a test patient the models never saw, built from its CT (L4 in gold, the target
-   plane outlined), and an FR3 holding the probe. The camera circles it once.
-2. **navigation**: the camera moves in on the probe and the spine, and the representative atlas's
+   plane outlined), and an FR3 holding the probe, seen from the side.
+2. **navigation**: the camera moves straight in on the probe and the spine, and the representative atlas's
    logged episode plays from its start towards L4. Beside it: the B-mode frame it was given at each
    step, its distance to the goal, and the world model's distance from the same start. Once the
    logged distance is within 30 mm, L4 and the target plane light up; the last state is held.
@@ -43,13 +43,12 @@ LEFT = 820                           # the scene on the left, the panel on the r
 COL = W - LEFT - GAP
 FPS = 30
 SS = 2                               # the panels are drawn at 2x and downsampled: smooth lines
-ORBIT = (0.0, 3.8)                   # s: the camera circles the scene once
-SPLIT = (3.8, 4.6)                   # s: the panel slides in ...
-DOLLY = (3.8, 5.3)                   # s: ... while the camera moves in on the probe
-SIM = (5.0, 11.3)                    # s: the logged steps play
+SPLIT = (0.3, 1.1)                   # s: the panel slides in ...
+DOLLY = (0.0, 1.8)                   # s: ... while the camera moves straight in on the probe
+SIM = (1.4, 7.7)                     # s: the logged steps play
 STEP_S, MOVE = 0.30, 0.72            # s per logged step; the share of it spent moving (then a pause)
-CAM_END = 12.4                       # s: the camera's drift ends; the last state is held
-SECONDS = 13.4
+CAM_END = 8.8                        # s: the camera's drift ends; the last state is held
+SECONDS = 9.8
 REACH = 30.0                         # mm: the reach radius of the evaluation
 BG, PANEL = (9, 11, 15), (12, 15, 21)
 INK, MUTED, FAINT, GRID = (230, 233, 240), (138, 145, 158), (92, 98, 110), (30, 34, 43)
@@ -132,15 +131,11 @@ def main() -> None:
     close = 0.5 * (stage.world(P[0, :3, 3]) + stage.world(gT[:3, 3])) - np.array([0.0, 0.0, 35.0])
 
     def camera(t: float):
-        """One full turn; then in on the probe and the spine; then a slow drift while it navigates."""
-        if t < ORBIT[1]:
-            u = smoother(t / ORBIT[1])
-            az, el, dist, focal = -40 - 360 * (1 - u), 36 - 12 * u, 2650 - 550 * u, FOCAL
-        else:
-            u = smoother((t - DOLLY[0]) / (DOLLY[1] - DOLLY[0]))
-            v = smoother((t - DOLLY[1]) / (CAM_END - DOLLY[1]))
-            az, el, dist = -40 + 10 * u + 12 * v, 24 + 10 * u + 2 * v, 2100 - 1180 * u - 90 * v
-            focal = FOCAL + u * (close - FOCAL)
+        """Straight in from the side onto the probe and the spine (no turn); then a slow drift."""
+        u = smoother((t - DOLLY[0]) / (DOLLY[1] - DOLLY[0]))
+        v = smoother((t - DOLLY[1]) / (CAM_END - DOLLY[1]))
+        az, el, dist = -30 + 12 * v, 26 + 8 * u + 2 * v, 2000 - 1080 * u - 90 * v
+        focal = FOCAL + u * (close - FOCAL)
         a, e = math.radians(az), math.radians(el)
         pos = focal + dist * np.array([math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e)])
         return pos, focal, (0.0, 0.0, 1.0)
@@ -320,7 +315,7 @@ def main() -> None:
     import imageio_ffmpeg
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     out = args.out.with_suffix(".mp4")
-    poster = round(11.6 * FPS)
+    poster = round(8.0 * FPS)
     if args.frames_dir is not None:
         args.frames_dir.mkdir(parents=True, exist_ok=True)
         for i in range(n_frames):

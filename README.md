@@ -17,7 +17,7 @@
 <a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold, beside the B-mode it sees and its distance to the target"/></a>
 
 <sub>A test patient the models never saw, built from its CT (lumbar spine inside the skin, L4 in gold,
-the target plane outlined). After one turn around the scene, the representative atlas steps from its
+the target plane outlined). The camera moves in on the probe as the representative atlas steps from its
 start towards L4; beside it, the B-mode image it was given at each logged step and its distance to the
 L4 plane, with the world model's from the same start. L4 lights up once the logged distance is within
 30 mm. The simulator moves the probe directly; the FR3 is drawn around it, placed by inverse kinematics
