@@ -55,8 +55,8 @@ CAM_END = 9.2                        # s: the camera's drift ends; the last stat
 SECONDS = 10.2
 REACH = 30.0                         # mm: the reach radius of the evaluation
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
-BG, PANEL, TILE = (9, 11, 15), (12, 15, 21), (6, 8, 11)
-INK, MUTED, FAINT, GRID, RULE = (232, 235, 241), (146, 153, 166), (96, 103, 116), (30, 34, 43), (40, 45, 56)
+BG, PANEL, TILE = (20, 25, 34), (27, 33, 44), (10, 13, 18)
+INK, MUTED, FAINT, GRID, RULE = (236, 239, 244), (160, 167, 180), (120, 128, 142), (50, 57, 71), (64, 71, 86)
 BLUE, RED, GOLD = (96, 152, 218), (238, 102, 119), (226, 180, 78)
 
 # the panel, in final pixels: a header, two equal tiles, the two distances, the curve
@@ -374,7 +374,7 @@ def main() -> None:
         img = curve(img, s, g)
         return img.resize((COL, H), Image.LANCZOS)
 
-    vig = vignette((W, H), 0.42)
+    vig = vignette((W, H), 0.12)
 
     def sim_render(t: float) -> Image.Image:
         i = min(round(t * FPS), n_frames - 1)
