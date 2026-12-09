@@ -16,21 +16,18 @@
 
 <a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 scanning a CT patient's lumbar spine in simulation, L4 in gold, beside the B-mode it sees and its distance to the target"/></a>
 
-<sub>A test patient the models never saw, built from its CT (lumbar spine inside the skin, L4 in gold,
-the target plane outlined). The camera moves in on the probe as the representative atlas steps from its
-start towards L4; beside it, the B-mode image it was given at each logged step and its distance to the
-L4 plane, with the world model's from the same start. L4 lights up once the logged distance is within
-30 mm. The simulator moves the probe directly; the FR3 is drawn around it, placed by inverse kinematics
-at every logged probe pose. <a href="docs/assets/hero.mp4">Full video</a> &middot;
-<a href="docs/assets/trailer.mp4">both controllers side by side</a> &middot;
-<code>scripts/report/render_card.py</code> &middot; the real robot is <a href="#real-robot">below</a>.</sub>
+<sub>The representative atlas on a test patient built from its CT (L4 in gold, target plane outlined),
+beside the B-mode it sees at each step and its distance to L4 next to the world model's from the same
+start. The simulator moves the probe; the FR3 is drawn around it by inverse kinematics.
+<a href="docs/assets/hero.mp4">Full video</a> &middot; <a href="docs/assets/trailer.mp4">both controllers</a>
+&middot; the real robot is <a href="#real-robot">below</a>.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)** ·
 **[Trained weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)**
 
 If DeepUS-Nav is useful to you, please consider giving it a ⭐ — it helps others find it.
 
-[Task](#the-task) · [Data](#data-built-from-ct-and-why) · [Method](#how-it-works) · [Results](#results) · [Real robot](#real-robot) · [Reproduce](#reproduce-end-to-end) · [Citation](#citation)
+[Task](#the-task) · [Data](#data-built-from-ct-and-why) · [Method](#how-it-works) · [Results](#results) · [Ablations](#ablations) · [Real robot](#real-robot) · [Reproduce](#reproduce-end-to-end) · [Citation](#citation)
 
 </div>
 
@@ -54,17 +51,13 @@ sees, on the **same frozen encoder and the same planner**:
   vertebra 62.7 % of the time against 30.9 % for the world model, ends 12.8 mm closer, and
   plans in a fifth of the time.
 - **Anatomy as the representation.** A 32-d metric embedding in which distance is anatomical
-  millimetres, and an atlas of 90,800 frames from 227 training patients, each labelled with
-  where the probe was in a canonical spine frame. Localisation on test: 27.4 mm median
-  (chance 65.3 mm).
-- **World models done properly.** DINO-WM and V-JEPA 2-AC predictors reimplemented and
-  trained on two frozen encoders, selected on validation, planned with MPC around CEM.
-- **Open data, built from CT.** 417 TotalSegmentator patients and 8.76 M rendered ultrasound
-  transitions, released on Hugging Face; patient-level splits, every number recomputed from
-  per-episode ledgers.
-- **Moved unchanged to a real robot.** Two computers, ROS 2 and Zenoh around a Franka FR3, a
-  Siemens scanner's live B-mode rectified into the simulator's window, guarded jogs. Along the
-  spine the atlas closed 70.3 mm to 1.2 mm; the world model drifted from 95.3 to 178 mm.
+  millimetres, over an atlas of 90,800 training frames whose probe positions are known.
+- **World models done properly.** DINO-WM and V-JEPA 2-AC predictors reimplemented on two
+  frozen encoders and selected on validation.
+- **Open data, built from CT.** 417 patients and 8.76 M rendered transitions on Hugging Face.
+- **Moved unchanged to a real robot.** A Franka FR3 driven over ROS 2 and Zenoh from a live
+  Siemens B-mode. Along the spine the atlas closed 70.3 mm to 1.2 mm; the world model drifted
+  from 95.3 to 178 mm.
 
 ## The task
 
@@ -73,8 +66,7 @@ $`a = (\Delta x, \Delta z, \Delta\alpha)`$: at most 3 mm along each surface axis
 plane. The goal is the probe pose whose transverse imaging plane cuts L4. An episode is 80 steps
 from a random start on the lumbar region, three episodes per patient, with the same three starts
 for every controller. The primary metric, **dwell@30**, asks for at least five consecutive steps
-within 30 mm of the goal; the others are in [Results](#results). Every number below is on 83
-patients no model has seen.
+within 30 mm of the goal.
 
 ## Data: built from CT, and why
 
@@ -131,10 +123,8 @@ the renderer, the QC and how each training set is derived from the transitions.
 
 ## How it works
 
-Both controllers share a frozen **V-JEPA 2 ViT-L** encoder and a **CEM planner**, and differ only
-in the representation they plan in. Freezing the encoder and fixing the planner is deliberate:
-whatever separates the two results is the representation, not a better feature extractor or
-search.
+Both controllers share a frozen **V-JEPA 2 ViT-L** encoder and a **CEM planner**, so whatever
+separates their results is the representation.
 
 **The shared loop (model-predictive control).** Every step: encode the current frame; sample
 300 candidate actions, score each with the representation's cost, refit a Gaussian to the best
@@ -148,7 +138,7 @@ $`\hat z_{t+1} = f_\theta(z_{t-h+1:t}, a)`$. Two published recipes are reimpleme
 (6 layers, 4-frame history, latent MSE) and V-JEPA 2-AC (24 layers, 8-frame history, L1 plus a
 two-step rollout term), each on DINOv2 ViT-S/14 and V-JEPA 2 ViT-L, trained on the 292 training
 patients' rollouts and fans. The four were run on validation and **V-JEPA 2 + DINO-WM was
-selected** (dwell@30 0.579 against 0.365, 0.294 and 0.262).
+selected** ([Ablations](#ablations)).
 
 The patient's own L4 view does not exist at the bedside, so the goal is an **appearance
 prototype**: the 1,998 training frames taken within 15 mm of the population L4 target, from
@@ -169,9 +159,8 @@ patient s0940: the 32 retrieved hypotheses (dot size = weight) at the start and 
 probe's true path, and the population L4 target; grey, all 90,800 atlas positions.
 <code>scripts/report/plot_atlas.py</code></sub>
 
-The atlas answers a different question: not *what will I see* but **where am I**, and then
-*where will this action take me*. Each design choice below is there for a reason that can be
-checked:
+The atlas asks not *what will I see* but **where am I**, and *where will this action take me*.
+Each design choice, and why:
 
 1. **A coarse grid of frozen features.** The 16 × 16 V-JEPA 2 tokens are pooled to a 4 × 4 grid
    (16,384-d): coarse enough to average speckle away, fine enough to keep where in the image the
@@ -191,9 +180,8 @@ checked:
    25 further training patients are held out to check the head: median localisation error
    26.0 mm on them, **27.4 mm on the 83 test patients** (chance 65.3 mm).
 4. **Retrieval keeps the hypotheses apart.** A new frame retrieves its $`k = 32`$ nearest atlas
-   frames with weights $`w_j \propto 1/d_j`$. The result is a set $`\{u_j, w_j\}`$, not one point:
-   when the neighbours split between L3 and L5 they stay two hypotheses instead of averaging onto
-   a false L4.
+   frames with weights $`w_j \propto 1/d_j`$: a set $`\{u_j, w_j\}`$, not one point, so
+   neighbours split between L3 and L5 stay two hypotheses.
 5. **Motion from the robot, not from the image.** A candidate action's displacement
    $`\Delta x(a)`$ on the skin comes from the robot's own surface model, and the population-mean
    world-to-canonical map $`A`$ moves every hypothesis by $`A\,\Delta x(a)`$. Nothing has to be
@@ -203,8 +191,8 @@ checked:
    the vertebra's centroid matters: matching the centroid's surface position leaves L4 more than
    3 mm out of the image plane in 84 % of patients, while the solved pose makes L4 the most visible
    vertebra in 98.3 % of them (63.3 % otherwise).
-7. **The cost is the expected distance of the whole belief**, not the distance of its mean,
-   which can fall on L4 exactly when the neighbours split between L3 and L5:
+7. **The cost is the expected distance of the whole belief**, not of its mean, which would sit
+   on L4 exactly when the belief splits between L3 and L5:
 
 ```math
 C_\mathrm{atlas}(a) = \sum_j w_j \,\big\lVert \big(u_j + A\,\Delta x(a) - \mu\big) \odot s \big\rVert
@@ -214,21 +202,13 @@ C_\mathrm{atlas}(a) = \sum_j w_j \,\big\lVert \big(u_j + A\,\Delta x(a) - \mu\bi
    odometry over the last $`K`$ frames, as in Markov localisation. The simulation headline uses
    $`K = 1`$; the real robot used $`K = 3`$.
 
-Which parts carry the result, on validation (dwell@30, %, ↑):
-
-| Representative atlas, three-frame belief | bank coordinates shuffled | motion map shuffled | no odometry | world model as odometry |
-|:---:|:---:|:---:|:---:|:---:|
-| **73.8** | 58.7 | 42.1 | 49.2 | 55.6 |
-
-Both the anatomical labels of the atlas and the probe's own motion are needed.
-[`docs/architecture.md`](docs/architecture.md) gives the formal definitions, the canonical
-frame and the metrics.
+Each choice is tested in [Ablations](#ablations). [`docs/architecture.md`](docs/architecture.md)
+gives the formal definitions, the canonical frame and the metrics.
 
 ## Results
 
-83 test patients, three paired 80-step episodes each, the same start poses for both
-controllers. Patient-level means; paired differences with a 95 % patient-bootstrap interval.
-↑ higher is better, ↓ lower is better.
+83 test patients, three paired episodes each. Patient-level means; paired differences with a
+95 % patient-bootstrap interval.
 
 <p align="center"><img src="docs/assets/results.png" width="100%" alt="Distance to the goal, rates and per-axis error"/></p>
 
@@ -243,22 +223,78 @@ controllers. Patient-level means; paired differences with a 95 % patient-bootstr
 | Lateral error (mm) ↓ | 34.2 | **27.8** | −6.4 [−11.4, −1.4] |
 | Time per step (s) ↓ | 6.72 | **1.45** | |
 
-Random actions reach 30 mm in 9.4 % of episodes and end over the target vertebra in 28.1 %.
-
-**What this says.**
-
-- **Both find the region; the atlas stays on the right vertebra.** Reach rates are close,
-  but the world model's appearance goal cannot tell L4 from its neighbours: it ends at the
-  target level 30.9 % of the time, close to the 28.1 % of random actions.
-- **The atlas's anatomy and the probe's motion both matter.** On validation, shuffling the
-  atlas's coordinates drops dwell@30 from 73.8 to 58.7 %, removing odometry to 49.2 %, and
-  scrambling the motion map to 42.1 %.
+- **Both find the region; only the atlas stays on the right vertebra.** Reach rates are
+  close, but the world model ends at the target level 30.9 % of the time, barely above random
+  actions (28.1 %; random reaches 30 mm in only 9.4 %).
 - **A population prior has a floor.** The L4 target itself varies across patients by 19.7 mm
   laterally and 15.2 mm along the spine (s.d.). The atlas's cranio-caudal error is at that
   floor; neither controller corrects the lateral offset.
 
-All tables, with every reference policy and ablation, are in [`results/`](results); each
-is regenerated from the ledgers by a script.
+### Ablations
+
+dwell@30 (%) ↑ · final error (mm) ↓ · L4 in the final image (%) ↑. Validation (42 patients) unless
+marked *test*.
+
+**What the atlas needs.**
+
+| | dwell@30 | final error | L4 in final image |
+|---|:---:|:---:|:---:|
+| **Representative atlas, three-frame belief** | **73.8** | 43.2 | 63.5 |
+| atlas coordinates shuffled | 58.7 | 79.7 | 7.1 |
+| motion map shuffled | 42.1 | 77.3 | 28.6 |
+| no odometry | 49.2 | 53.5 | 48.4 |
+| world model as odometry | 55.6 | 39.3 | 61.1 |
+| **Representative atlas, single frame** | 67.5 | **39.4** | **73.0** |
+| no metric head (retrieval on raw encoder features) | 65.9 | 48.8 | 58.7 |
+| DINOv2 instead of V-JEPA 2 | 64.3 | 39.6 | 73.0 |
+
+- **The anatomical labels are the signal.** With the atlas's coordinates shuffled, the probe
+  ends with L4 in view 7 % of the time.
+- **So is the robot's own motion.** Without it, or with the motion map shuffled, the belief cannot
+  be carried to each candidate's outcome and dwell@30 falls to 42–49 %.
+- **The metric head is worth 9 mm** of final error over retrieving on raw encoder features, and the
+  atlas does not depend on the encoder: DINOv2 does as well as V-JEPA 2.
+
+**What limits the world model.**
+
+| | dwell@30 | final error | L4 in final image |
+|---|:---:|:---:|:---:|
+| **Selected: V-JEPA 2 + DINO-WM** | 57.9 | 53.2 | 50.0 |
+| DINOv2 + DINO-WM | 36.5 | 56.1 | 38.9 |
+| V-JEPA 2 + V-JEPA 2-AC | 29.4 | 57.4 | 39.7 |
+| DINOv2 + V-JEPA 2-AC | 26.2 | 68.9 | 11.9 |
+| trained to also predict the canonical position (same appearance cost) | **77.8** | **46.9** | **53.2** |
+| control: the same head, no gradient into the predictor | 41.3 | 61.9 | 33.3 |
+| *test:* selected world model | 71.1 | 49.5 | 47.0 |
+| *test:* horizon 3 instead of 1 (41 s per step) | 72.7 | 55.0 | 33.3 |
+| *test:* this patient's own L4 image as the goal (not deployable) | 49.0 | 55.0 | 35.3 |
+
+- **Neither more planning nor a better goal fixes it.** Looking three steps ahead costs 6× the time
+  and ends farther away; even the patient's own L4 view, which no bedside has, does worse than the
+  population goal. The limit is the appearance objective itself.
+- **Anatomy helps the world model too.** Trained to also predict where the probe is, with the
+  planning cost unchanged, it gains 20 points of dwell@30 (paired 95 % CI +8 to +31); the same head
+  without gradient into the predictor does not. Its final error and L4 rate do not improve
+  significantly.
+
+**Combining the two** (*test*).
+
+| | dwell@30 | final error | at target level (%) | L4 in final image |
+|---|:---:|:---:|:---:|:---:|
+| **Representative atlas** | 78.3 | 37.5 | **62.7** | 71.9 |
+| atlas, then the world model within 20 mm | 85.1 | 43.6 | 53.0 | 57.0 |
+| atlas, then stand still within 20 mm | 65.1 | **33.7** | 53.4 | **78.7** |
+| fused cost, atlas + world model (λ = 1) | **85.5** | 42.1 | 60.6 | 60.2 |
+
+Handing over to the world model near the target, or adding its cost, raises dwell@30 but ends
+farther away and less often at the target level.
+
+Behaviour cloning on the same features matches the atlas's final error (36.8 mm) but ends with L4
+in view 46.0 % of the time against 73.0 %. With 2 mm / 0.05 rad of execution noise per step,
+dwell@30 stays at 74.6 % for the atlas and 61.1 % for the world model.
+
+Every table, with all reference policies, sweeps and paired contrasts, is in
+[`results/`](results), regenerated from the per-episode ledgers by a script.
 
 ## Real robot
 
@@ -285,18 +321,14 @@ real-time loop, interpolation and the hardware's own limits stay on WS1 and the 
 
 ### How the two workstations talk
 
-ROS 2 nodes find each other by DDS discovery, which is scoped by `ROS_DOMAIN_ID`. Putting both
-machines in one domain would let WS1's 1 kHz graph discover, and be discovered by, every process on
-the Jetson, and would rely on DDS multicast working between a Docker container and another machine.
-Instead each computer keeps **its own graph** (WS1 in domain 10, WS2 in 15) and
-[`zenoh-bridge-ros2dds`](https://github.com/eclipse-zenoh/zenoh-plugin-ros2dds) joins them. On each
-side the bridge subscribes to the local DDS topics, carries them over **one TCP connection** as
-Zenoh, and republishes them as DDS on the other side; services are routed the same way. WS1's
-bridge listens on TCP **7447**; WS2's bridge is started as an explicit client of that endpoint
-(`-e tcp/<WS1>:7447`), because two bridges that are merely started on both sides do not find
-each other across this switch. To every node the remote topics then look local: the console on
-WS2 subscribes to `/fr3/current_pose` as if `fr3_state` ran next to it, and the target pose WS2
-publishes arrives at WS1's controller as a local publication.
+ROS 2 discovery is scoped by `ROS_DOMAIN_ID`. Rather than put the Jetson inside the 1 kHz robot
+graph, and rely on DDS multicast from a Docker container to another machine, each computer keeps
+**its own graph** (WS1 in domain 10, WS2 in 15) and
+[`zenoh-bridge-ros2dds`](https://github.com/eclipse-zenoh/zenoh-plugin-ros2dds) joins them: each
+bridge subscribes to its local topics, carries them over **one TCP connection**, and republishes
+them on the other side; services are routed the same way. WS1's bridge listens on TCP **7447** and
+WS2's connects to it explicitly (`-e tcp/<WS1>:7447`), since the two do not discover each other
+across this switch. To every node the remote topics then look local.
 
 ### ROS 2 interface
 
@@ -333,10 +365,8 @@ the topics each session records to a bag.
 2. **Plan (1 Hz).** `deepusnav_inference` takes the newest frame, resamples the convex sector into
    the simulator's 75 × 100 mm linear-array window (`fan_rectify.py`), encodes it with the frozen
    V-JEPA 2, and plans with the chosen representation (`model:=atlas`: the atlas and CEM;
-   `model:=vjepa`: the world model, one-step greedy on the Jetson). It publishes the plan (the
-   action $`a \in [-1, 1]^3`$, the step it means in millimetres, the planner's cost and, for the
-   atlas, its belief) as JSON on `/deepusnav/atlas/localisation`, which is what the loop reads
-   whichever model drives.
+   `model:=vjepa`: the world model, one-step greedy on the Jetson), and publishes the action,
+   its step in millimetres and the cost on `/deepusnav/atlas/localisation`, whichever model drives.
 3. **Step.** `auto_jog`, once armed and at least 1 s after its last step, maps the action through
    the calibrated surface basis (`surface_motion.py`) to an in-plane displacement of at most
    4.5 mm and publishes it as one jog in `fr3_link0`. It never commands depth or rotation, and it
@@ -418,12 +448,10 @@ operational stop, not a replacement for the certified emergency stop.
 Each run's arm and live B-mode, side by side (10× speed):
 [representative atlas](docs/assets/real_atlas.mp4) · [world model](docs/assets/real_wm.mp4).
 
-One run per controller: a demonstration, not a statistic. The world model ran its one-step
-greedy planner because CEM did not fit the Jetson's time budget, the atlas used a three-frame
-belief, and success is measured along the spine; neither corrected the lateral offset.
-[`docs/deployment.md`](docs/deployment.md) has the rest: wiring, the expected output of every
-bring-up step, the fan fit's geometry, calibration, scoring, and every failure met on the way
-with its fix.
+One run per controller: a demonstration, not a statistic. The world model used one-step greedy
+planning (CEM did not fit the Jetson's time budget), and success is measured along the spine.
+[`docs/deployment.md`](docs/deployment.md) has the wiring, the expected output of every bring-up
+step, the fan fit, calibration, scoring, and every failure met on the way with its fix.
 
 ## Installation
 
@@ -445,30 +473,13 @@ in [`real_robot/rus_wm`](real_robot/rus_wm) builds separately in a ROS 2 Jazzy w
 Every number in this README comes out of the steps below, in this order. Steps 3–6 need a GPU;
 the released [checkpoints](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)
 (the four predictors, the atlas, the goal set, with checksums in [`checkpoints/`](checkpoints))
-let you start at step 6.
-
-| Step | What it produces | Script |
-|---|---|---|
-| 0 · environment | conda env, the package, V-JEPA 2 source, encoder weights | `setup/setup.sh`, `scripts/data/fetch_encoders.py` |
-| 1 · patients | 417 bundles: CT, labels, skin height map, targets | download, or `scripts/data/prepare_patients.py` |
-| 2 · split | 292 / 42 / 83 by patient | `scripts/data/make_jepa_split.py` |
-| 3 · transitions, latents, coordinates | 8.76 M rendered edges; encoder tokens; canonical $`u`$ of every frame | `generate_transitions.py`, `qc_transitions.py`, `cache_latents.py`, `cache_coordinates.py` |
-| 4 · world models | four predictors; the one selected on val | `scripts/train/train_world_model.py`, `scripts/report/select_world_model.py` |
-| 5 · representative atlas | 4 × 4 features, metric head and 90,800-frame bank, L4 target, goal set | `train_position_head.py --extract`, `train_metric_head.py`, `atlas_target.py`, `export_goal_set.py` |
-| 6 · evaluation | per-episode ledgers on val, then once on test | `scripts/experiments/run_closed_loop.py` |
-| 7 · tables, figures, videos | everything under `results/tables` and `docs/assets` | `scripts/report/*` |
-| 8 · real robot | the ROS 2 package on the Jetson | [Real robot](#real-robot) |
+let you start at step 6. The real robot is set up as in [Bring-up](#bring-up).
 
 ```bash
-# 0 · environment (Python 3.10-3.12)
-git clone https://github.com/JerryPlain/DeepUS-Nav.git && cd DeepUS-Nav
-bash setup/setup.sh && source activate.sh && python setup/check.py
+# 0 · environment: Installation above, then both encoders
 python scripts/data/fetch_encoders.py                 # DINOv2 ViT-S/14 and V-JEPA 2 ViT-L
 
-# 1-3 · data: download both datasets (see Data above) ...
-huggingface-cli download jerryplain13/DeepUS-Nav-Patients    --repo-type dataset --local-dir data
-huggingface-cli download jerryplain13/DeepUS-Nav-Transitions --repo-type dataset --local-dir data/out/main
-# ... or build them from TotalSegmentator
+# 1-3 · data: download both datasets (commands under Data), or build them from TotalSegmentator
 bash scripts/data/fetch_data.sh totalseg              # 23.6 GB
 python scripts/data/prepare_patients.py --cases data_raw/totalsegmentator_v201 \
     --out data/patients --organ-set spine --workers 32
@@ -525,11 +536,10 @@ python scripts/report/plot_atlas.py --episode results/episodes/retrieval_single_
 python scripts/report/render_card.py --episodes results/episodes --font Regular.ttf Bold.ttf --out docs/assets/hero
 ```
 
-`--protocol` fixes the constants (80 steps, three episodes per patient, horizon 1, 300 CEM
-samples, 10 iterations, top 30, seed 0); any flag after it still wins. Every finished episode is
-appended to `<json>.episodes.jsonl` before the next starts, so a stopped job resumes where it
-was, and `scripts/slurm/` shards the long steps over a Slurm array.
-[`docs/reproduce.md`](docs/reproduce.md) walks through the same steps with more on each.
+`--protocol` fixes the constants (80 steps, three episodes per patient, the CEM settings above,
+seed 0); any flag after it still wins. Finished episodes are appended to `<json>.episodes.jsonl`,
+so a stopped job resumes, and `scripts/slurm/` shards the long steps over a Slurm array.
+[`docs/reproduce.md`](docs/reproduce.md) has more on each step.
 
 ## Repository structure
 
@@ -555,9 +565,8 @@ DeepUS-Nav/
 - **Simulation.** Ultrasound is rendered from CT with a model-based renderer; real images
   differ in speckle, attenuation and artefacts, and the probe is a rigid linear array on a
   height map with no tissue deformation.
-- **A population target.** The goal is where L4 lies on average, not in this patient; its
-  across-patient spread bounds what either controller can reach without patient-specific
-  information, most of all laterally.
+- **A population target.** The goal is where L4 lies on average, not in this patient, which
+  bounds what either controller can reach, most of all laterally.
 - **Real robot.** One phantom, one run per controller, a convex probe resampled into a linear
   window, translation only (rotation and depth are planned but not commanded).
 
@@ -595,8 +604,8 @@ If you use DeepUS-Nav or build on its ideas, please cite it:
 }
 ```
 
-If you cite it, a ⭐ on this repository would be much appreciated. GitHub's **Cite this repository**
-button (from [`CITATION.cff`](CITATION.cff)) gives the same reference in other formats.
+GitHub's **Cite this repository** button (from [`CITATION.cff`](CITATION.cff)) gives the same
+reference in other formats.
 
 ## License
 
