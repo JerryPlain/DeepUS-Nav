@@ -15,7 +15,8 @@
 <a href="docs/assets/hero.mp4"><img src="docs/assets/hero.gif" width="100%" alt="An FR3 navigating to L4 on a CT patient in simulation, beside the B-mode it sees, both probes on the spine and their distances to the target"/></a>
 
 <sub>Simulation, a test patient built from its CT: the arm runs the representative atlas towards L4 (gold). Right: what its
-probe sees, where both controllers' probes are on the spine, and their distances to L4.</sub>
+probe sees, where both controllers' probes are on the spine, and their distances to L4.
+<a href="docs/assets/hero.mp4">Full video</a>: the arm scanning, the two representations side by side, then this result.</sub>
 
 **[Interactive demo](https://jerryplain.github.io/DeepUS-Nav/)** · **[🤗 Datasets](https://huggingface.co/collections/jerryplain13/deepus-nav-6b187a350eb69c71b14a4ee2)** ·
 **[Weights](https://github.com/JerryPlain/DeepUS-Nav/releases/tag/weights-v1.0)** · **[Both controllers, video](docs/assets/trailer.mp4)**

@@ -4,11 +4,20 @@
     <python with pyvista> scripts/report/render_card.py --episodes results/episodes \\
         --font Regular.ttf Semibold.ttf --frames-dir frames --out card
 
-A 1472 x 920 loop. On the left, a test patient the models never saw, built from its CT (L4 in
-gold, the target plane outlined), and an FR3 holding the probe, the whole arm in view from one
-camera that only drifts a little. The representative atlas's recorded episode plays from its start towards
-L4, one step and then a pause, the way the real robot moves. On the right, read from the logs of
-that episode and of the world model's from the same start, at every step:
+A 1472 x 920 loop in three acts, joined by slides rather than fades:
+
+1. **the arm scanning**: a test patient the models never saw, built from its CT (L4 in gold, the
+   target plane outlined), and an FR3 holding the probe, from one camera that only drifts a
+   little; the first logged steps play;
+2. **the two representations**: the episode's first frame goes through the same frozen encoder
+   into the world model (which predicts the next view's features and scores how much they look
+   like L4) and into the representative atlas (whose 32 matched atlas frames, the guesses of where
+   the probe is, are drawn from the recording for that same frame), then into the same planner;
+3. **the result**: the recorded episode plays again from its start, beside a panel.
+
+In act 3 the representative atlas's episode plays from its start towards L4, one step and then a
+pause, the way the real robot moves. On the right, read from the logs of that episode and of the
+world model's from the same start, at every step:
 
 - **what the probe sees**: the simulated B-mode frame the atlas was given;
 - **where each probe is**: both probes' true positions and paths on this patient's lumbar spine,
@@ -47,9 +56,13 @@ LEFT = 820                           # the scene on the left, the panel on the r
 COL = W - LEFT - GAP
 FPS = 30
 SS = 2                               # the panel is drawn at 2x and downsampled: smooth lines and text
-SIM = (0.8, 7.1)                     # s: the logged steps play
+# three acts, joined by slides (no fades): the arm scanning, the two representations, the result
+INTRO_SIM = (0.5, 3.2)               # s: act 1, the first logged steps, the scene full width
+AB = (3.6, 4.2)                      # s: the architecture slides in over the scene
+BC = (11.4, 12.0)                    # s: ... and out, uncovering the scene beside the panel
+SIM = (12.6, 18.9)                   # s: act 3, the logged steps play from the start
 STEP_S, MOVE = 0.30, 0.72            # s per logged step; the share of it spent moving (then a pause)
-SECONDS = 9.4                        # the last state is held after the steps; the loop has no fades
+SECONDS = 21.4                       # the last state is held after the steps; the loop has no fades
 REACH = 30.0                         # mm: the reach radius of the evaluation
 EXPOSURE = 0.92                      # a gamma on the scene: a little brighter (display only)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
@@ -127,6 +140,10 @@ class SpineMap:
         d = (np.asarray(self.frame.to_canonical(np.asarray(xyz, float)), float) - self.mu) * self.s
         return np.c_[d[..., 0], d[..., 2]]
 
+    def mm_of_u(self, u: np.ndarray) -> np.ndarray:
+        d = (np.asarray(u, float) - self.mu) * self.s
+        return np.c_[d[..., 0], d[..., 2]]
+
     @staticmethod
     def px(mm: np.ndarray) -> np.ndarray:
         """mm -> tile pixels (x right, y down), final scale."""
@@ -160,6 +177,9 @@ def main() -> None:
     ap.add_argument("--episode", type=int, default=1)
     ap.add_argument("--policy", default="retrieval_single_cem")
     ap.add_argument("--wm-policy", default="atlas_goal_image", help="the world model, for its distance curve")
+    ap.add_argument("--hypotheses", type=Path, default=None,
+                    help="an atlas recording with hyp_u/hyp_w whose first frame is this episode's (default: the "
+                         "episode itself, else results/episodes_hyp/<same name>); drawn in the architecture act")
     ap.add_argument("--font", type=Path, nargs=2, required=True, metavar=("REGULAR", "BOLD"))
     ap.add_argument("--out", type=Path, default=Path("card"))
     ap.add_argument("--still", type=float, default=None)
@@ -193,13 +213,19 @@ def main() -> None:
     within = np.flatnonzero(ep["err"][:n_show] < REACH)
     t_reach = SIM[0] + (within[0] - 1 + MOVE) * STEP_S if len(within) else math.inf
 
-    def state_at(t: float) -> float:
-        """Step, then pause: the continuous state index at time t."""
-        u = max(0.0, t - SIM[0]) / STEP_S
+    n_intro = int(round((INTRO_SIM[1] - INTRO_SIM[0]) / STEP_S)) + 1
+
+    def play(t: float, t0: float, n: int) -> float:
+        """Step, then pause: the continuous state index at time t of a playback from t0."""
+        u = max(0.0, t - t0) / STEP_S
         i = int(u)
-        if i >= n_show - 1:
-            return float(n_show - 1)
+        if i >= n - 1:
+            return float(n - 1)
         return i + float(smooth(min(1.0, (u - i) / MOVE)))
+
+    def state_at(t: float) -> float:
+        """Act 1 plays the first steps; act 3 plays the episode again from its start."""
+        return play(t, INTRO_SIM[0], n_intro) if t < AB[1] else play(t, SIM[0], n_show)
 
     def pose_at(s: float) -> np.ndarray:
         i = min(int(s), n_show - 2)
@@ -218,6 +244,18 @@ def main() -> None:
     print(f"IK: worst probe-position error {worst:.2f} mm; logged steps 0-{n_show - 1} "
           f"(error {ep['err'][0]:.0f} -> {ep['err'][n_show - 1]:.0f} mm; within {REACH:.0f} mm from step "
           f"{within[0] if len(within) else '-'})", flush=True)
+
+    # the atlas's 32 hypotheses for the first frame, for the architecture act: from this recording, or
+    # from a re-recording of the same start whose first frame is identical
+    hyp = None
+    name = f"{args.policy}__{args.patient}__ep{args.episode}.npz"
+    for src in ([args.hypotheses] if args.hypotheses else [args.episodes / name, ROOT / "results/episodes_hyp" / name]):
+        if src.exists():
+            z = load_episode(src)
+            if "hyp_u" in z and np.array_equal(z["frame"][0], ep["frame"][0]):
+                hyp = (z["hyp_u"][0], np.nan_to_num(z["hyp_w"][0]))
+                break
+    print("hypotheses for the first frame:", "found" if hyp is not None else "none (the map is drawn without them)")
 
     # the spine map: both probes' true paths on this patient's L1-L5
     smap = SpineMap(args.patient, ep["mu"], ep["scale"])
@@ -240,7 +278,9 @@ def main() -> None:
     reg, bold = (str(f) for f in args.font)
     F = {k: ImageFont.truetype(bold if b else reg, px * SS) for k, (px, b) in {
         "title": (21, True), "sub": (15, False), "label": (15, False), "note": (13, False),
-        "big": (46, True), "unit": (20, False), "tick": (13, False)}.items()}
+        "big": (46, True), "unit": (20, False), "tick": (13, False),
+        "a_title": (30, True), "a_sub": (17, False), "a_head": (19, True), "a_box": (16, True),
+        "a_note": (14, False), "a_take": (19, True), "a_sym": (34, False)}.items()}
 
     # ---- drawing at SS x: every coordinate below is in final pixels, scaled on the way in
     def text(d, xy, s, f, c, anchor="la"):
@@ -376,6 +416,7 @@ def main() -> None:
     vig = vignette((W, H), 0.20)
 
     def sim_render(t: float) -> Image.Image:
+        """The 3-D scene at t (act 1 and act 3; act 2 covers it)."""
         i = min(round(t * FPS), n_frames - 1)
         cached = args.sim_cache / f"{i:04d}.png" if args.sim_cache else None
         if cached is not None and cached.exists():
@@ -393,14 +434,181 @@ def main() -> None:
             cached.with_suffix(".tmp.png").rename(cached)
         return img
 
-    def frame(t: float) -> np.ndarray:
-        """The scene and the panel side by side from the first frame to the last."""
+    def lit(img: Image.Image) -> Image.Image:
+        a = np.asarray(img, np.float32)
+        return Image.fromarray((255.0 * (a / 255.0) ** EXPOSURE).astype(np.uint8))
+
+    def card(t: float) -> Image.Image:
+        """Act 3: the scene and the panel side by side."""
         pic = Image.new("RGB", (W, H), BG)
         x0 = (W - LEFT) // 2
-        sim = np.asarray(sim_render(t).crop((x0, 0, x0 + LEFT, H)), np.float32)
-        pic.paste(Image.fromarray((255.0 * (sim / 255.0) ** EXPOSURE).astype(np.uint8)), (0, 0))
+        pic.paste(lit(sim_render(t).crop((x0, 0, x0 + LEFT, H))), (0, 0))
         pic.paste(panel(t), (W - COL, 0))
-        return np.asarray(pic)
+        return pic
+
+    # ---- act 2: the two representations, built up element by element (drawn at SS x)
+    map_small = (180, 240)
+
+    def arch_map() -> Image.Image:
+        """The spine map with the atlas's 32 hypotheses for the first frame and the probe's start."""
+        img = smap.base(0.0).convert("RGBA")
+        o = ImageDraw.Draw(img)
+        if hyp is not None:
+            pts, w = smap.px(smap.mm_of_u(hyp[0])), hyp[1]
+            for (x, y), wj in sorted(zip(pts, w), key=lambda q: q[1]):
+                if np.isfinite(x) and wj > 0:
+                    r = 2.4 + 15.0 * math.sqrt(wj)
+                    o.ellipse(((x - r) * SS, (y - r) * SS, (x + r) * SS, (y + r) * SS), fill=(*BLUE, 170),
+                              outline=(*mix(BLUE, INK, 0.5), 230), width=SS)
+        x, y = paths["atlas"][0]
+        o.ellipse(((x - 9) * SS, (y - 9) * SS, (x + 9) * SS, (y + 9) * SS), outline=(*INK, 255), width=round(2.4 * SS))
+        d = ImageDraw.Draw(img)
+        for name in LUMBAR:
+            text(d, (TW - 10, smap.level_y[name]), name, "note", mix((176, 140, 62), GOLD, 0.0) if name == "L4" else FAINT, "rm")
+        return img.convert("RGB").resize((map_small[0] * SS, map_small[1] * SS), Image.LANCZOS)
+
+    first_frame = None
+    atlas_map = None
+
+    def arch(tau: float) -> Image.Image:
+        """The architecture at tau seconds into act 2: one image, one encoder, two predictions, one
+        planner. Elements appear in order; nothing fades the whole frame."""
+        nonlocal first_frame, atlas_map
+        if first_frame is None:
+            f = np.asarray(ep["frame"][0], float)
+            b = np.clip(f / max(np.percentile(f, 99.6), 1.0), 0, 1) ** 0.85
+            first_frame = Image.fromarray((b * 255).astype(np.uint8)).convert("RGB").resize(
+                (map_small[0] * SS, map_small[1] * SS), Image.BICUBIC)
+            atlas_map = arch_map()
+        img = Image.new("RGBA", (W * SS, H * SS), (*PANEL, 255))
+
+        def show(t0, draw, dur=0.45):
+            a = float(smoother((tau - t0) / dur))
+            if a <= 0:
+                return
+            layer = Image.new("RGBA", img.size, (0, 0, 0, 0))
+            draw(layer, ImageDraw.Draw(layer))
+            if a < 1:
+                layer.putalpha(layer.getchannel("A").point(lambda v: int(v * a)))
+            img.alpha_composite(layer)
+
+        def box(d, x0, y0, x1, y1, head, sub, edge):
+            d.rounded_rectangle((x0 * SS, y0 * SS, x1 * SS, y1 * SS), radius=10 * SS, fill=(*TILE, 255),
+                                outline=(*edge, 255), width=round(1.6 * SS))
+            text(d, ((x0 + x1) / 2, (y0 + y1) / 2 - 11), head, "a_box", INK, "mm")
+            text(d, ((x0 + x1) / 2, (y0 + y1) / 2 + 13), sub, "a_note", MUTED, "mm")
+
+        def arrow(d, pts, c, w=2.0):
+            d.line([(x * SS, y * SS) for x, y in pts], fill=(*c, 255), width=round(w * SS), joint="curve")
+            (xa, ya), (xb, yb) = pts[-2], pts[-1]
+            ang = math.atan2(yb - ya, xb - xa)
+            hx, hy = xb, yb
+            p = [(hx, hy), (hx - 11 * math.cos(ang - 0.42), hy - 11 * math.sin(ang - 0.42)),
+                 (hx - 11 * math.cos(ang + 0.42), hy - 11 * math.sin(ang + 0.42))]
+            d.polygon([(x * SS, y * SS) for x, y in p], fill=(*c, 255))
+
+        def picture(layer, im, x, y, label, sub):
+            layer.paste(im, (x * SS, y * SS))
+            d = ImageDraw.Draw(layer)
+            d.rectangle(((x - 1) * SS, (y - 1) * SS, (x + map_small[0]) * SS, (y + map_small[1]) * SS),
+                        outline=(*RULE, 255), width=SS)
+            text(d, (x, y + map_small[1] + 12), label, "label", INK)
+            text(d, (x, y + map_small[1] + 33), sub, "note", MUTED)
+
+        # header and the shared input
+        show(-1, lambda L, d: (text(d, (70, 46), "Two ways to choose the next move", "a_title", INK),
+                               text(d, (70, 92), "The same image, the same frozen encoder and the same planner: "
+                                    "only what each one predicts differs.", "a_sub", MUTED)))
+        IN = (70, 312)
+        show(-1, lambda L, d: picture(L, first_frame, IN[0], IN[1], "the probe's image", "step 0, this test patient"))
+        ENC = (300, 392, 470, 472)
+        show(0.3, lambda L, d: (arrow(d, [(IN[0] + map_small[0] + 8, 432), (ENC[0] - 6, 432)], MUTED),
+                                box(d, *ENC, "frozen V-JEPA 2", "image encoder", FAINT)))
+        # the world model, top row
+        WY = 245
+        show(1.1, lambda L, d: (text(d, (530, 146), "World model", "a_head", RED),
+                                text(d, (530 + d.textlength("World model", font=F["a_head"]) / SS + 10, 148),
+                                     "predicts what it will see", "a_sub", MUTED)))
+        PR = (530, WY - 40, 700, WY + 40)
+        show(1.3, lambda L, d: (arrow(d, [(ENC[2] + 4, 422), (500, 422), (500, WY), (PR[0] - 6, WY)], RED),
+                                box(d, *PR, "predictor", "imagines the next view", RED)))
+
+        def features(L, d):
+            rng = np.random.default_rng(3)
+            x0, y0, c = 760, WY - 72, 36
+            for i in range(4):
+                for j in range(4):
+                    a = int(70 + 150 * rng.random())
+                    d.rectangle(((x0 + j * c) * SS, (y0 + i * c) * SS, (x0 + j * c + c - 4) * SS,
+                                 (y0 + i * c + c - 4) * SS), fill=(*RED, a))
+            arrow(d, [(PR[2] + 6, WY), (x0 - 10, WY)], RED)
+            text(d, (x0, y0 + 4 * c + 10), "next view's features", "label", INK)
+            text(d, (x0, y0 + 4 * c + 31), "a vector, not an image", "note", MUTED)
+        show(1.8, features)
+
+        def appearance(L, d):
+            x0, y0 = 1000, WY - 62
+            for k in range(3):
+                d.rounded_rectangle(((x0 + 16 - 8 * k) * SS, (y0 + 8 * k) * SS, (x0 + 136 - 8 * k) * SS,
+                                     (y0 + 100 + 8 * k) * SS), radius=6 * SS, fill=(*TILE, 255),
+                                    outline=(*mix(RULE, RED, 0.35), 255), width=SS)
+            text(d, (x0 + 68 - 8, y0 + 66), "L4", "a_head", mix(FAINT, GOLD, 0.6), "mm")
+            text(d, (948, WY), "≈ ?", "a_sym", RED, "mm")
+            text(d, (x0 - 16, y0 + 128), "looks like L4?", "label", INK)
+            text(d, (x0 - 16, y0 + 149), "vs 1,998 training frames near L4", "note", MUTED)
+        show(2.3, appearance)
+        # the representative atlas, bottom row
+        AY = 628
+        show(2.9, lambda L, d: (text(d, (530, 452), "Representative atlas", "a_head", BLUE),
+                                text(d, (530 + d.textlength("Representative atlas", font=F["a_head"]) / SS + 10, 454),
+                                     "predicts where it will be", "a_sub", MUTED)))
+        MH = (530, AY - 40, 700, AY + 40)
+        show(3.1, lambda L, d: (arrow(d, [(ENC[2] + 4, 442), (500, 442), (500, AY), (MH[0] - 6, AY)], BLUE),
+                                box(d, *MH, "metric head", "distance = millimetres", BLUE)))
+        MP = (760, AY - 120)
+        show(3.6, lambda L, d: (arrow(d, [(MH[2] + 6, AY), (MP[0] - 10, AY)], BLUE),
+                                picture(L, atlas_map, MP[0], MP[1], "32 matched atlas frames",
+                                        "its guesses of where it is; ring: the probe")))
+
+        def position(L, d):
+            x0 = 1000
+            arrow(d, [(MP[0] + map_small[0] + 8, AY), (x0 - 8, AY)], BLUE)
+            box(d, x0, AY - 40, x0 + 176, AY + 40, "how far from L4?", "guesses + robot motion", BLUE)
+        show(4.2, position)
+        # the shared planner and the step
+        PL = (1206, 392, 1416, 472)
+
+        def planner(L, d):
+            arrow(d, [(1136, WY), (1311, WY), (1311, PL[1] - 6)], RED)
+            arrow(d, [(1176, AY), (1311, AY), (1311, PL[3] + 6)], BLUE)
+            box(d, *PL, "same CEM planner", "picks the best of 300 moves", FAINT)
+        show(4.8, planner)
+
+        def takeaway(L, d):
+            d.line((70 * SS, 842 * SS, (W - 70) * SS, 842 * SS), fill=(*RULE, 255), width=SS)
+            text(d, (70, 858), "L3, L4 and L5 look alike in ultrasound, so a goal set by appearance is often "
+                 "met in the wrong place.", "a_take", INK)
+            text(d, (70, 888), "Ends on the right vertebra, 83 unseen patients:  world model 30.9 %  ·  "
+                 "representative atlas 62.7 %", "a_sub", MUTED)
+        show(5.6, takeaway)
+        return img.convert("RGB").resize((W, H), Image.LANCZOS)
+
+    def frame(t: float) -> np.ndarray:
+        """Act 1, the scene full width; act 2, the architecture slides over it; act 3, it slides away
+        from the scene and the panel."""
+        if t < AB[0]:
+            return np.asarray(lit(sim_render(t)))
+        if t < AB[1]:
+            pic = lit(sim_render(t))
+            pic.paste(arch(0.0), (round(W * (1 - smoother((t - AB[0]) / (AB[1] - AB[0])))), 0))
+            return np.asarray(pic)
+        if t < BC[0]:
+            return np.asarray(arch(t - AB[1]))
+        if t < BC[1]:
+            pic = card(t)
+            pic.paste(arch(BC[0] - AB[1]), (-round(W * smoother((t - BC[0]) / (BC[1] - BC[0]))), 0))
+            return np.asarray(pic)
+        return np.asarray(card(t))
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
     if args.still is not None:
@@ -410,7 +618,7 @@ def main() -> None:
     import imageio_ffmpeg
     ffmpeg = imageio_ffmpeg.get_ffmpeg_exe()
     out = args.out.with_suffix(".mp4")
-    poster = round(8.4 * FPS)
+    poster = round((SECONDS - 0.6) * FPS)
     if args.frames_dir is not None:
         args.frames_dir.mkdir(parents=True, exist_ok=True)
         for i in range(n_frames):
