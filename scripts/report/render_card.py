@@ -51,6 +51,7 @@ SIM = (0.8, 7.1)                     # s: the logged steps play
 STEP_S, MOVE = 0.30, 0.72            # s per logged step; the share of it spent moving (then a pause)
 SECONDS = 9.4                        # the last state is held after the steps; the loop has no fades
 REACH = 30.0                         # mm: the reach radius of the evaluation
+EXPOSURE = 0.92                      # a gamma on the scene: a little brighter (display only)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 BG, PANEL, TILE = (9, 11, 15), (12, 15, 21), (6, 8, 11)
 INK, MUTED, FAINT, GRID, RULE = (232, 235, 241), (146, 153, 166), (96, 103, 116), (30, 34, 43), (40, 45, 56)
@@ -396,7 +397,8 @@ def main() -> None:
         """The scene and the panel side by side from the first frame to the last."""
         pic = Image.new("RGB", (W, H), BG)
         x0 = (W - LEFT) // 2
-        pic.paste(sim_render(t).crop((x0, 0, x0 + LEFT, H)), (0, 0))
+        sim = np.asarray(sim_render(t).crop((x0, 0, x0 + LEFT, H)), np.float32)
+        pic.paste(Image.fromarray((255.0 * (sim / 255.0) ** EXPOSURE).astype(np.uint8)), (0, 0))
         pic.paste(panel(t), (W - COL, 0))
         return np.asarray(pic)
 
