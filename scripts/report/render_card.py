@@ -373,7 +373,7 @@ def main() -> None:
         img = curve(img, s, g)
         return img.resize((COL, H), Image.LANCZOS)
 
-    vig = vignette((W, H), 0.42)
+    vig = vignette((W, H), 0.20)
 
     def sim_render(t: float) -> Image.Image:
         i = min(round(t * FPS), n_frames - 1)

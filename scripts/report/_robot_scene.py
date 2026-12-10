@@ -21,8 +21,8 @@ ATLAS_RGB = (68, 119, 170)
 LUMBAR = ("L1", "L2", "L3", "L4", "L5")
 SPINE = LUMBAR + ("T12", "T11", "T10", "S1", "sacrum")
 #: the floor: Genesis-like navy checks, faded into the background with distance
-BG = (17, 20, 27)
-CHECK = ((64, 82, 108), (46, 60, 82))
+BG = (26, 36, 52)
+CHECK = ((84, 106, 138), (50, 72, 104))
 #: link 7 -> the probe face: the flange, a 50 mm holder (pink, like the rig's printed one), the 80 mm
 #: probe; the array at -45 deg
 ADAPTER_MM, PROBE_MM = 50.0, 80.0
@@ -57,7 +57,7 @@ def world_from_ct(scene: dict, goal_T: np.ndarray, probe_xy=(470.0, 0.0), table_
     return T
 
 
-def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(1400.0, 3600.0), centre=(300.0, 0.0)):
+def floor_texture(n=2048, extent=8000.0, square=250.0, fade=(3000.0, 7500.0), centre=(300.0, 0.0)):
     """A checker texture for a square floor of side ``extent`` mm, centred at the origin; row 0
     is the floor's -y edge."""
     xs = ((np.arange(n, dtype=np.float32) + 0.5) / n * extent - extent / 2)
@@ -171,9 +171,10 @@ class RobotStage:
                     parts.append(cache[mname])
                 mm = parts[0].merge(parts[1:]) if len(parts) > 1 else parts[0]
                 white = min(rgba[:3]) > 0.8
+                # white parts: matte and bright, like the arm in a Genesis render
                 a = pl.add_mesh(mm, color=tuple(0.97 * c for c in rgba[:3]), smooth_shading=True,
-                                specular=0.40 if white else 0.25, specular_power=28,
-                                ambient=0.30 if white else 0.2, diffuse=0.85)
+                                specular=0.20 if white else 0.25, specular_power=20,
+                                ambient=0.55 if white else 0.2, diffuse=1.0 if white else 0.85)
                 self.link_actors.append((i, a))
 
         # the probe (probe frame: x along the array, z the beam, the handle towards -z) and adapter
