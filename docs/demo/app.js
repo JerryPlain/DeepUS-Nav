@@ -1,324 +1,373 @@
-// DeepUS-Nav demo: replay a recorded closed-loop episode of both controllers.
-// Everything drawn is read from docs/demo/data (scripts/report/export_web_demo.py):
-// the patient's meshes, each controller's 81 logged probe poses, its B-mode frames
-// and its true distance to the goal. Nothing is simulated in the browser.
+// DeepUS-Nav: one recorded closed-loop episode of both methods, replayed in 3-D.
+// Every probe pose, image and distance is read from demo/data, written by
+// scripts/report/export_web_demo.py; the arm is display only (inverse kinematics).
 import * as THREE from "three";
-import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { bytes, createStage, fail, fit, glass, reduced, unpackMesh } from "./stage.js";
 
-const DATA = "demo/data/";
-const COLOURS = { atlas: 0x5b8fc7, wm: 0xee6677, gold: 0xe0b048 };
-const CSS = { atlas: "#5b8fc7", wm: "#ee6677", gold: "#e0b048", grid: "#243047", muted: "#94a0b4" };
 const $ = (id) => document.getElementById(id);
+const KEYS = ["atlas", "wm"];
+const CSS = { atlas: "#6fabec", wm: "#f08394", gold: "#ecba55" };
+const REACH = 30; // mm, the reach radius of the evaluation
+const RATE = 5; // logged steps per second
+const MOVE = 0.72; // the share of a step spent moving, then a short rest, as the robot does
+const HOLD = 2.6; // seconds on the last step before it starts over
 
-// ---------------------------------------------------------------- the 3-D view
-const view = $("view");
-const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-view.appendChild(renderer.domElement);
-
-const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(32, 1, 5, 5000);
-camera.position.set(-780, 340, 40);
-const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 25, 0);
-controls.enableDamping = true;
-controls.dampingFactor = 0.08;
-controls.minDistance = 180;
-controls.maxDistance = 1400;
-
-scene.add(new THREE.HemisphereLight(0xe6eeff, 0x141a26, 1.1));
-const key = new THREE.DirectionalLight(0xffffff, 2.0);
-key.position.set(-300, 600, -200);
-scene.add(key);
-const rim = new THREE.DirectionalLight(0xbfd4ff, 0.9);
-rim.position.set(300, 200, 500);
-scene.add(rim);
-
-function resize() {
-  const w = view.clientWidth;
-  const h = view.clientHeight;
-  renderer.setSize(w, h, false);
-  camera.aspect = w / h;
-  camera.updateProjectionMatrix();
-}
-new ResizeObserver(resize).observe(view);
-
-// ---------------------------------------------------------------- loading
-const anatomy = new THREE.Group();
-scene.add(anatomy);
-let episode = null; // { manifest, buffer, sprites, controllers }
-const actors = {};
-
-function typed(buffer, meta) {
-  const ctor = meta.dtype === "float32" ? Float32Array : Uint32Array;
-  return new ctor(buffer, meta.offset, meta.length);
+const box = $("stage");
+try {
+  await start();
+} catch (err) {
+  fail(box, err);
 }
 
-function material(kind) {
-  if (kind === "skin")
-    return new THREE.MeshStandardMaterial({
-      color: 0xeee4db, roughness: 0.5, metalness: 0, transparent: true, opacity: 0.2,
-      depthWrite: false, side: THREE.DoubleSide,
-    });
-  if (kind === "target")
-    return new THREE.MeshStandardMaterial({ color: COLOURS.gold, roughness: 0.45, emissive: 0x3a2806 });
-  if (kind === "spine") return new THREE.MeshStandardMaterial({ color: 0xeae3d4, roughness: 0.6 });
-  return new THREE.MeshStandardMaterial({
-    color: 0xd6d0c4, roughness: 0.7, transparent: true, opacity: 0.32, depthWrite: false,
-  });
-}
+async function start() {
+  const image = (src) => new Promise((ok, no) => Object.assign(new Image(), { onload: (e) => ok(e.target), onerror: no, src }));
+  const [meta, bin, atlasImg, wmImg] = await Promise.all([
+    fetch("demo/data/episode.json").then((r) => r.json()),
+    bytes("demo/data/episode.bin.gz"),
+    image("demo/data/atlas.jpg"),
+    image("demo/data/wm.jpg"),
+  ]);
+  const sprites = { atlas: atlasImg, wm: wmImg };
+  const runs = meta.controllers;
+  const N = runs.atlas.n;
 
-function probe(colour) {
-  const group = new THREE.Group();
-  const tint = new THREE.Color(0xeef0f3).lerp(new THREE.Color(colour), 0.16);
-  const plastic = new THREE.MeshStandardMaterial({ color: tint, roughness: 0.35, metalness: 0.05, transparent: true, opacity: 0.8 });
-  const add = (geom, mat, z) => {
-    const m = new THREE.Mesh(geom, mat);
-    m.position.z = z;
-    group.add(m);
+  // ---------------------------------------------------------------- the room
+  const stage = createStage(box, { position: [1.98, -0.92, 1.38], target: [0.33, 0.0, 0.475], fov: 25, shadow: 1.1, distance: [0.7, 3.4], light: [1.2, -1.5, 2.6] });
+  const { scene, camera, controls } = stage;
+  stage.floor({ square: 0.25, radius: 3.6, centre: [0.3, 0] });
+
+  const [x0, x1, y0, y1] = meta.bounds;
+  const top = meta.couch;
+  const cx = (x0 + x1) / 2;
+  const cy = (y0 + y1) / 2;
+  const add = (geometry, material, x, y, z, { cast = true, receive = true } = {}) => {
+    const m = new THREE.Mesh(geometry, material);
+    m.position.set(x, y, z);
+    m.castShadow = cast;
+    m.receiveShadow = receive;
+    scene.add(m);
+    return m;
   };
-  add(new RoundedBoxGeometry(78, 19, 22, 4, 4), plastic, -11);
-  add(new RoundedBoxGeometry(54, 17, 18, 4, 4), plastic, -27);
-  add(new RoundedBoxGeometry(28, 19, 46, 4, 6), plastic, -56);
-  add(new RoundedBoxGeometry(30, 20.6, 5, 2, 1.5), new THREE.MeshStandardMaterial({ color: colour, roughness: 0.4 }), -38);
-  // the image plane: 75 mm wide, 100 mm deep, hanging from the probe face
-  const canvas = document.createElement("canvas");
-  canvas.width = 150;
-  canvas.height = 200;
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  const plane = new THREE.Mesh(
-    new THREE.PlaneGeometry(75, 100).rotateX(-Math.PI / 2).translate(0, 0, 50),
-    new THREE.MeshBasicMaterial({ map: tex, alphaMap: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false })
+  const leather = new THREE.MeshStandardMaterial({ color: 0x3a4350, roughness: 0.62 });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xaeb6c0, roughness: 0.35, metalness: 0.7 });
+  const lx = x1 - x0 + 0.08;
+  const ly = y1 - y0 + 0.16;
+  add(new RoundedBoxGeometry(lx, ly, 0.06, 5, 0.024), leather, cx, cy, top - 0.03);
+  add(new RoundedBoxGeometry(lx - 0.05, ly - 0.05, 0.022, 2, 0.006), steel, cx, cy, top - 0.071);
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) add(new THREE.CylinderGeometry(0.013, 0.013, top - 0.08, 24).rotateX(Math.PI / 2), steel, cx + sx * (lx / 2 - 0.05), cy + sy * (ly / 2 - 0.06), (top - 0.08) / 2);
+
+  // ---------------------------------------------------------------- the patient
+  const bone = new THREE.MeshStandardMaterial({ color: 0xf0e7d6, roughness: 0.62 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe6ad3e, roughness: 0.45, emissive: 0xe09a1c, emissiveIntensity: 0.1 });
+  for (const [name, m] of Object.entries(meta.bones)) {
+    const mesh = new THREE.Mesh(unpackMesh(bin, m), name === "L4" ? gold : bone);
+    mesh.castShadow = mesh.receiveShadow = true;
+    scene.add(mesh);
+  }
+  const skin = new THREE.Mesh(unpackMesh(bin, meta.skin), glass({ color: 0xd6e6f7, clear: 0.045, edge: 0.62, power: 2.1, ends: { axis: "y", lo: y0, hi: y1, over: 0.07 } }));
+  skin.renderOrder = 5;
+  scene.add(skin);
+
+  // the target: the imaging plane through L4
+  const corner = meta.goal.map((p) => new THREE.Vector3(...p));
+  const planeFill = new THREE.Mesh(
+    new THREE.BufferGeometry().setFromPoints([corner[0], corner[1], corner[2], corner[0], corner[2], corner[3]]),
+    new THREE.MeshBasicMaterial({ color: CSS.gold, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false }),
   );
-  group.add(plane);
-  const frame = new THREE.LineLoop(
-    new THREE.BufferGeometry().setFromPoints(
-      [[-37.5, 0, 0], [37.5, 0, 0], [37.5, 0, 100], [-37.5, 0, 100]].map((p) => new THREE.Vector3(...p))
-    ),
-    new THREE.LineBasicMaterial({ color: 0xc8d0dc, transparent: true, opacity: 0.7 })
-  );
-  group.add(frame);
-  group.matrixAutoUpdate = false;
-  return { group, canvas, tex, plane, frame };
-}
+  planeFill.renderOrder = 3;
+  scene.add(planeFill);
+  const edgeMat = new THREE.MeshBasicMaterial({ color: CSS.gold });
+  for (let i = 0; i < 4; i++) scene.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(corner[i], corner[(i + 1) % 4]), 1, 0.0009, 8), edgeMat));
 
-async function load(tag) {
-  $("status").textContent = "Loading the patient…";
-  const manifest = await (await fetch(`${DATA}${tag}.json`)).json();
-  const buffer = await (await fetch(`${DATA}${manifest.bin}`)).arrayBuffer();
-  const sprites = {};
-  await Promise.all(
-    Object.entries(manifest.controllers).map(
-      ([k, c]) =>
-        new Promise((res) => {
-          const img = new Image();
-          img.onload = () => res((sprites[k] = img));
-          img.src = DATA + c.sprite;
-        })
-    )
-  );
-  anatomy.clear();
-  for (const [name, m] of Object.entries(manifest.meshes)) {
-    const g = new THREE.BufferGeometry();
-    g.setAttribute("position", new THREE.BufferAttribute(typed(buffer, m.positions), 3));
-    g.setIndex(new THREE.BufferAttribute(typed(buffer, m.index), 1));
-    g.computeVertexNormals();
-    const mesh = new THREE.Mesh(g, material(m.kind));
-    mesh.name = name;
-    mesh.renderOrder = m.kind === "skin" ? 3 : m.kind === "context" ? 2 : 0;
-    if (m.kind === "skin") mesh.visible = $("skin").checked;
-    anatomy.add(mesh);
-  }
-  const gp = manifest.goal_plane.map((p) => new THREE.Vector3(...p));
-  anatomy.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(gp), new THREE.LineBasicMaterial({ color: COLOURS.gold })));
-  const fill = new THREE.BufferGeometry().setFromPoints([gp[0], gp[1], gp[2], gp[0], gp[2], gp[3]]);
-  anatomy.add(
-    new THREE.Mesh(fill, new THREE.MeshBasicMaterial({ color: COLOURS.gold, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }))
-  );
-
-  const controllers = {};
-  for (const [k, c] of Object.entries(manifest.controllers)) {
-    const poses = typed(buffer, c.poses);
-    if (!actors[k]) {
-      actors[k] = probe(COLOURS[k]);
-      scene.add(actors[k].group);
+  // ---------------------------------------------------------------- the arm
+  const white = new THREE.MeshStandardMaterial({ color: 0xf4f6f8, roughness: 0.36 });
+  const links = meta.arm.links.map((l) => {
+    const g = new THREE.Group();
+    g.matrixAutoUpdate = false;
+    for (const p of l.parts) {
+      const bright = Math.min(...p.rgb) > 0.8;
+      const mat = bright ? white : new THREE.MeshStandardMaterial({ color: new THREE.Color(...p.rgb).multiplyScalar(0.5), roughness: 0.42 });
+      const m = new THREE.Mesh(unpackMesh(bin, p), mat);
+      m.castShadow = m.receiveShadow = true;
+      g.add(m);
     }
-    controllers[k] = { ...c, poses };
-  }
-  episode = { manifest, sprites, controllers, n: Math.min(...Object.values(controllers).map((c) => c.n)) };
-  $("step").max = episode.n - 1;
-  $("episode-tag").textContent = manifest.label;
-  $("status").textContent = "Same start, same encoder, same planner";
-  setStep(0);
-}
-
-// ---------------------------------------------------------------- one step
-let step = 0;
-const paths = {};
-
-function poseMatrix(c, i) {
-  const p = c.poses.subarray(16 * i, 16 * i + 16); // row-major T_display_from_probe
-  return new THREE.Matrix4().set(...p);
-}
-
-function drawFrame(canvas, sprite, c, i) {
-  const [w, h] = c.tile;
-  const col = i % c.cols;
-  const row = Math.floor(i / c.cols);
-  const ctx = canvas.getContext("2d");
-  ctx.imageSmoothingEnabled = false; // an integer zoom of the simulated pixels, no blur
-  ctx.drawImage(sprite, col * w, row * h, w, h, 0, 0, canvas.width, canvas.height);
-}
-
-function setStep(i) {
-  if (!episode) return;
-  step = Math.max(0, Math.min(episode.n - 1, i));
-  $("step").value = step;
-  $("step-v").textContent = `step ${step} / ${episode.n - 1}`;
-  for (const [k, c] of Object.entries(episode.controllers)) {
-    const a = actors[k];
-    a.group.matrix.copy(poseMatrix(c, step));
-    a.group.matrixWorldNeedsUpdate = true;
-    drawFrame(a.canvas, episode.sprites[k], c, step);
-    a.tex.needsUpdate = true;
-    drawFrame($(`frame-${k}`), episode.sprites[k], c, step);
-    $(`err-${k}`).textContent = `${c.err[step].toFixed(1)} mm`;
-    // the path so far, lifted 1.5 mm out of the skin (the probe's -z)
-    if (paths[k]) {
-      scene.remove(paths[k]);
-      paths[k].geometry.dispose();
-    }
-    if (step > 0) {
-      const curve = new THREE.CurvePath();
-      const pts = [];
-      for (let j = 0; j <= step; j++) {
-        const m = poseMatrix(c, j).elements; // column-major
-        pts.push(new THREE.Vector3(m[12] - 1.5 * m[8], m[13] - 1.5 * m[9], m[14] - 1.5 * m[10]));
-      }
-      for (let j = 1; j < pts.length; j++) curve.add(new THREE.LineCurve3(pts[j - 1], pts[j]));
-      paths[k] = new THREE.Mesh(
-        new THREE.TubeGeometry(curve, Math.max(2, 4 * step), 1.3, 8, false),
-        new THREE.MeshStandardMaterial({ color: COLOURS[k], roughness: 0.4, emissive: COLOURS[k], emissiveIntensity: 0.25 })
-      );
-      scene.add(paths[k]);
-    }
-  }
-  drawChart();
-}
-
-// ---------------------------------------------------------------- the chart
-function drawChart() {
-  const canvas = $("chart");
-  const dpr = Math.min(window.devicePixelRatio, 2);
-  const W = canvas.clientWidth;
-  const H = canvas.clientHeight;
-  canvas.width = W * dpr;
-  canvas.height = H * dpr;
-  const ctx = canvas.getContext("2d");
-  ctx.scale(dpr, dpr);
-  const pad = { l: 34, r: 10, t: 8, b: 22 };
-  const all = Object.values(episode.controllers).flatMap((c) => c.err);
-  const ymax = Math.ceil(Math.max(...all) / 20) * 20;
-  const X = (s) => pad.l + ((W - pad.l - pad.r) * s) / (episode.n - 1);
-  const Y = (v) => H - pad.b - ((H - pad.t - pad.b) * v) / ymax;
-  ctx.font = "11px -apple-system, Segoe UI, sans-serif";
-  ctx.fillStyle = CSS.muted;
-  ctx.strokeStyle = CSS.grid;
-  ctx.lineWidth = 1;
-  for (let v = 0; v <= ymax; v += 20) {
-    ctx.beginPath();
-    ctx.moveTo(pad.l, Y(v));
-    ctx.lineTo(W - pad.r, Y(v));
-    ctx.stroke();
-    ctx.textAlign = "right";
-    ctx.fillText(`${v}`, pad.l - 6, Y(v) + 4);
-  }
-  ctx.setLineDash([3, 4]);
-  ctx.strokeStyle = "rgba(224,176,72,0.7)";
-  ctx.beginPath();
-  ctx.moveTo(pad.l, Y(30));
-  ctx.lineTo(W - pad.r, Y(30));
-  ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.textAlign = "left";
-  ctx.fillStyle = "rgba(224,176,72,0.85)";
-  ctx.fillText("30 mm", pad.l + 4, Y(30) - 4);
-  for (const [k, c] of Object.entries(episode.controllers)) {
-    for (const [upto, alpha, width] of [[episode.n - 1, 0.18, 1.5], [step, 1, 2.2]]) {
-      ctx.strokeStyle = CSS[k];
-      ctx.globalAlpha = alpha;
-      ctx.lineWidth = width;
-      ctx.beginPath();
-      for (let s = 0; s <= upto; s++) (s ? ctx.lineTo : ctx.moveTo).call(ctx, X(s), Y(c.err[s]));
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 1;
-    ctx.fillStyle = CSS[k];
-    ctx.beginPath();
-    ctx.arc(X(step), Y(c.err[step]), 3.5, 0, 2 * Math.PI);
-    ctx.fill();
-  }
-  ctx.fillStyle = CSS.muted;
-  ctx.textAlign = "center";
-  ctx.fillText("step", W / 2, H - 4);
-}
-
-// ---------------------------------------------------------------- playback
-let playing = false;
-let last = 0;
-let acc = 0;
-$("play").onclick = () => {
-  if (!episode) return;
-  if (!playing && step >= episode.n - 1) setStep(0);
-  playing = !playing;
-  $("play").textContent = playing ? "Pause" : "Play";
-};
-$("step").oninput = (e) => {
-  playing = false;
-  $("play").textContent = "Play";
-  setStep(+e.target.value);
-};
-$("skin").onchange = (e) => anatomy.children.forEach((m) => m.name === "skin" && (m.visible = e.target.checked));
-$("planes").onchange = (e) =>
-  Object.values(actors).forEach((a) => {
-    a.plane.visible = e.target.checked;
-    a.frame.visible = e.target.checked;
+    scene.add(g);
+    return { g, T: new THREE.Matrix4().set(...l.T), joint: l.joint };
   });
-$("episode").onchange = (e) => load(e.target.value);
-window.addEventListener("resize", () => episode && drawChart());
+  const toolT = new THREE.Matrix4().set(...meta.arm.tool);
+  const M = new THREE.Matrix4();
+  const Rz = new THREE.Matrix4();
+  function forward(q, out) {
+    M.identity();
+    let k = 0;
+    for (const l of links) {
+      M.multiply(l.T);
+      if (l.joint) M.multiply(Rz.makeRotationZ(q[k++]));
+      l.g.matrix.copy(M);
+      l.g.matrixWorldNeedsUpdate = true;
+    }
+    out.multiplyMatrices(M, toolT);
+  }
 
-function tick(t) {
-  requestAnimationFrame(tick);
-  const dt = Math.min(0.1, (t - last) / 1000);
-  last = t;
-  if (playing && episode) {
-    acc += dt * +$("speed").value;
-    if (acc >= 1) {
-      const n = Math.floor(acc);
-      acc -= n;
-      setStep(step + n);
-      if (step >= episode.n - 1) {
-        playing = false;
-        $("play").textContent = "Replay";
+  // ---------------------------------------------------------------- the probes
+  function makeProbe(key) {
+    const g = new THREE.Group();
+    g.matrixAutoUpdate = false;
+    const shell = new THREE.MeshStandardMaterial({ color: 0xf2f4f6, roughness: 0.34, transparent: true });
+    const band = new THREE.MeshStandardMaterial({ color: CSS[key], roughness: 0.4, transparent: true });
+    const part = (geometry, material, z) => {
+      const m = new THREE.Mesh(geometry, material);
+      m.position.z = z;
+      m.castShadow = true;
+      g.add(m);
+      return m;
+    };
+    part(new RoundedBoxGeometry(0.078, 0.021, 0.022, 5, 0.007), shell, -0.011);
+    part(new RoundedBoxGeometry(0.056, 0.022, 0.022, 5, 0.008), shell, -0.028);
+    part(new RoundedBoxGeometry(0.036, 0.026, 0.046, 5, 0.011), shell, -0.056);
+    part(new RoundedBoxGeometry(0.038, 0.028, 0.006, 3, 0.003), band, -0.04);
+    const holder = part(new THREE.CylinderGeometry(0.027, 0.027, 0.062, 48).rotateX(Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xefb8c4, roughness: 0.5 }), -0.099);
+    const canvas = Object.assign(document.createElement("canvas"), { width: 150, height: 200 });
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    const view = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.075, 0.1).rotateX(-Math.PI / 2).translate(0, 0, 0.05),
+      new THREE.MeshBasicMaterial({ map: tex, alphaMap: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }),
+    );
+    view.renderOrder = 4;
+    g.add(view);
+    scene.add(g);
+    return { g, shell, band, holder, canvas, tex, view };
+  }
+  const probes = { atlas: makeProbe("atlas"), wm: makeProbe("wm") };
+
+  // each path as one tube, uncovered up to the current step
+  const poses = Object.fromEntries(
+    KEYS.map((k) => {
+      const f = new Float32Array(bin, runs[k].poses, 16 * N);
+      return [k, Array.from({ length: N }, (_, i) => new THREE.Matrix4().set(...f.subarray(16 * i, 16 * i + 16)))];
+    }),
+  );
+  const joints = Object.fromEntries(KEYS.map((k) => [k, new Float32Array(bin, runs[k].joints, 7 * N)]));
+  const trails = Object.fromEntries(
+    KEYS.map((k) => {
+      const pts = poses[k].map((m) => {
+        const e = m.elements;
+        return new THREE.Vector3(e[12] - 0.002 * e[8], e[13] - 0.002 * e[9], e[14] - 0.002 * e[10]);
+      });
+      const path = new THREE.CurvePath();
+      const at = [0];
+      for (let i = 1; i < N; i++) {
+        path.add(new THREE.LineCurve3(pts[i - 1], pts[i]));
+        at.push(at[i - 1] + pts[i - 1].distanceTo(pts[i]));
+      }
+      const seg = 700;
+      const tube = new THREE.Mesh(new THREE.TubeGeometry(path, seg, 0.0016, 8), new THREE.MeshStandardMaterial({ color: CSS[k], emissive: CSS[k], emissiveIntensity: 0.35, roughness: 0.5 }));
+      scene.add(tube);
+      return [k, { tube, at, seg, total: at[N - 1] }];
+    }),
+  );
+
+  // ---------------------------------------------------------------- one moment of the episode
+  let armed = "atlas";
+  let s = 0; // the continuous step
+  let shown = { atlas: -1, wm: -1 };
+  const q = new Float32Array(7);
+  const A = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+  const B = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const ease = (x) => x * x * (3 - 2 * x);
+  const eased = (v) => Math.floor(v) + ease(Math.min(1, (v % 1) / MOVE));
+
+  function draw(ctx, key, i, w, h) {
+    const c = runs[key];
+    const [tw, th] = c.tile;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(sprites[key], (i % c.cols) * tw, Math.floor(i / c.cols) * th, tw, th, 0, 0, w, h);
+  }
+
+  function pose(v) {
+    const x = eased(Math.min(v, N - 1));
+    const i = Math.min(N - 2, Math.floor(x));
+    const t = x - i;
+    for (const k of KEYS) {
+      const P = probes[k];
+      if (k === armed) {
+        for (let j = 0; j < 7; j++) q[j] = lerp(joints[k][7 * i + j], joints[k][7 * (i + 1) + j], t);
+        forward(q, P.g.matrix);
+      } else {
+        poses[k][i].decompose(A.p, A.q, A.s);
+        poses[k][i + 1].decompose(B.p, B.q, B.s);
+        P.g.matrix.compose(A.p.lerp(B.p, t), A.q.slerp(B.q, t), A.s.set(1, 1, 1));
+      }
+      P.g.matrixWorldNeedsUpdate = true;
+      const T = trails[k];
+      const idx = T.tube.geometry.index.count / T.seg;
+      T.tube.geometry.setDrawRange(0, Math.round((lerp(T.at[i], T.at[i + 1], t) / T.total) * T.seg) * idx);
+      const step = Math.min(N - 1, Math.floor(x + 1e-6));
+      if (shown[k] !== step) {
+        shown[k] = step;
+        draw(P.canvas.getContext("2d"), k, step, 150, 200);
+        P.tex.needsUpdate = true;
+        const big = $(`frame-${k}`);
+        draw(big.getContext("2d"), k, step, big.width, big.height);
+        const mm = runs[k].err[step];
+        $(`mm-${k}`).textContent = Math.round(mm);
+        const there = mm < REACH;
+        $(`to-${k}`).textContent = there ? `within ${REACH} mm` : "from L4";
+        $(`to-${k}`).classList.toggle("is-there", there);
+        if (k === "atlas") $("curve").setAttribute("aria-valuenow", step);
       }
     }
   }
-  controls.update();
-  renderer.render(scene, camera);
-}
 
-(async () => {
-  resize();
-  const index = await (await fetch(`${DATA}index.json`)).json();
-  for (const e of index) $("episode").add(new Option(e.label, e.tag));
-  $("episode").hidden = index.length < 2;
-  await load(index[0].tag);
-  const q = new URLSearchParams(location.search);
-  if (q.has("step")) setStep(+q.get("step"));
-  requestAnimationFrame(tick);
-})();
+  function carry(key) {
+    armed = key;
+    for (const k of KEYS) {
+      const on = k === key;
+      probes[k].holder.visible = on;
+      for (const m of [probes[k].shell, probes[k].band]) m.opacity = on ? 1 : 0.45;
+      probes[k].view.material.opacity = on ? 1 : 0.5;
+    }
+    document.querySelectorAll("[data-arm]").forEach((b) => b.classList.toggle("is-on", b.dataset.arm === key));
+    pose(s);
+  }
+  document.querySelectorAll("[data-arm]").forEach((b) => b.addEventListener("click", () => carry(b.dataset.arm)));
+
+  // ---------------------------------------------------------------- the curve, which is the timeline
+  const curve = $("curve");
+  const pad = { l: 4, r: 106, t: 14, b: 12 };
+  const ymax = 76;
+  function drawCurve() {
+    const { ctx, w, h } = fit(curve);
+    const X = (i) => pad.l + ((w - pad.l - pad.r) * i) / (N - 1);
+    const Y = (v) => h - pad.b - ((h - pad.t - pad.b) * v) / ymax;
+    const font = getComputedStyle(document.body).fontFamily;
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.strokeStyle = "rgba(255,255,255,0.12)";
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(pad.l, Y(0));
+    ctx.lineTo(w - pad.r, Y(0));
+    ctx.stroke();
+    ctx.setLineDash([2, 5]);
+    ctx.strokeStyle = "rgba(236,186,85,0.75)";
+    ctx.beginPath();
+    ctx.moveTo(pad.l, Y(REACH));
+    ctx.lineTo(w - pad.r, Y(REACH));
+    ctx.stroke();
+    ctx.setLineDash([]);
+    const x = eased(Math.min(s, N - 1));
+    const labels = [];
+    for (const k of ["wm", "atlas"]) {
+      const e = runs[k].err;
+      const i = Math.min(N - 2, Math.floor(x));
+      const now = lerp(e[i], e[i + 1], x - i);
+      ctx.strokeStyle = CSS[k];
+      ctx.globalAlpha = 0.24;
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      e.forEach((v, j) => (j ? ctx.lineTo(X(j), Y(v)) : ctx.moveTo(X(j), Y(v))));
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.lineWidth = 2.6;
+      ctx.beginPath();
+      for (let j = 0; j <= i; j++) j ? ctx.lineTo(X(j), Y(e[j])) : ctx.moveTo(X(j), Y(e[j]));
+      ctx.lineTo(X(x), Y(now));
+      ctx.stroke();
+      ctx.fillStyle = CSS[k];
+      ctx.beginPath();
+      ctx.arc(X(x), Y(now), 5, 0, 7);
+      ctx.fill();
+      labels.push([k, Y(e[N - 1]), k === "wm" ? "World model" : "Atlas"]);
+    }
+    ctx.font = `15px ${font}`;
+    ctx.textBaseline = "middle";
+    for (const [k, y, name] of labels) {
+      ctx.fillStyle = CSS[k];
+      ctx.fillText(name, w - pad.r + 10, y);
+    }
+    ctx.font = `14px ${font}`;
+    ctx.fillStyle = "rgba(236,186,85,0.95)";
+    ctx.fillText("30 mm", pad.l + 2, Y(REACH) + 12);
+  }
+  const seek = (e) => {
+    const r = curve.getBoundingClientRect();
+    s = Math.max(0, Math.min(N - 1, ((e.clientX - r.left - pad.l) / (r.width - pad.l - pad.r)) * (N - 1)));
+    held = 0;
+  };
+  let scrubbing = false;
+  let resume = false;
+  curve.addEventListener("pointerdown", (e) => {
+    scrubbing = true;
+    resume = playing;
+    playing = false;
+    curve.setPointerCapture(e.pointerId);
+    seek(e);
+  });
+  curve.addEventListener("pointermove", (e) => scrubbing && seek(e));
+  for (const t of ["pointerup", "pointercancel"]) curve.addEventListener(t, () => scrubbing && ((scrubbing = false), (playing = resume)));
+  curve.addEventListener("keydown", (e) => {
+    const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    toggle(false);
+    s = Math.max(0, Math.min(N - 1, Math.round(s) + d));
+  });
+
+  // ---------------------------------------------------------------- playing
+  const ICON = { pause: '<svg viewBox="0 0 16 16"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg>', play: '<svg viewBox="0 0 16 16"><path d="M4.5 2.2 13.2 8l-8.7 5.8z"/></svg>' };
+  let playing = !reduced;
+  let held = 0;
+  function toggle(on) {
+    playing = on;
+    $("play").innerHTML = on ? ICON.pause : ICON.play;
+    $("play").setAttribute("aria-label", on ? "Pause" : "Play");
+  }
+  $("play").addEventListener("click", () => {
+    if (!playing && s >= N - 1) s = 0;
+    toggle(!playing);
+  });
+  toggle(playing);
+
+  let idle = !reduced;
+  controls.addEventListener("start", () => {
+    idle = false;
+    $("hint").classList.add("is-done");
+  });
+  const offset = new THREE.Spherical();
+  const rel = new THREE.Vector3();
+  const base = Math.atan2(camera.position.y - controls.target.y, camera.position.x - controls.target.x);
+  let clock = 0;
+  let lit = 0;
+
+  const query = new URLSearchParams(location.search);
+  if (query.has("step")) {
+    s = +query.get("step");
+    toggle(false);
+  }
+  carry("atlas");
+  stage.run((dt) => {
+    if (playing) {
+      if (s >= N - 1) {
+        held += dt;
+        if (held > HOLD) s = held = 0;
+      } else s = Math.min(N - 1, s + dt * RATE);
+    }
+    pose(s);
+    drawCurve();
+    const near = runs[armed].err[Math.min(N - 1, Math.floor(eased(s) + 1e-6))] < REACH;
+    lit += ((near ? 1 : 0) - lit) * Math.min(1, dt * 5);
+    gold.emissiveIntensity = 0.1 + 0.55 * lit;
+    planeFill.material.opacity = 0.1 + 0.2 * lit;
+    if (idle) {
+      // a slow look from side to side until the visitor takes over
+      clock += dt;
+      rel.copy(camera.position).sub(controls.target);
+      const r = Math.hypot(rel.x, rel.y);
+      const a = base + 0.2 * Math.sin(clock * 0.16);
+      camera.position.set(controls.target.x + r * Math.cos(a), controls.target.y + r * Math.sin(a), camera.position.z);
+    }
+  });
+}
