@@ -438,6 +438,55 @@ figcaption b {
   color: var(--c, var(--ink));
 }
 
+/* ---- the blog post behind the project */
+.blog {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 24px 64px;
+  padding: 40px 0;
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+.blog .part__line {
+  max-width: 38em;
+}
+.blog__go {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+}
+.blog__go span {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 22px;
+  font-weight: 600;
+  color: var(--sky);
+  transition: color 0.2s;
+}
+.blog__go svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 0.35s var(--ease);
+}
+.blog__go:hover span {
+  color: var(--ink);
+}
+.blog__go:hover svg {
+  transform: translateX(4px);
+}
+.blog__go em {
+  font-size: 15px;
+  font-style: italic;
+  color: var(--muted);
+}
+
 /* ---- the other projects, and the end */
 .more {
   display: grid;
@@ -518,6 +567,13 @@ figcaption b {
   }
   .hero__line {
     font-size: 19px;
+  }
+  .blog {
+    grid-template-columns: 1fr;
+    padding: 32px 0;
+  }
+  .blog__go {
+    justify-items: start;
   }
   .story,
   .duels,
