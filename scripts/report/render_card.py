@@ -96,7 +96,7 @@ def mix(a, b, t):
 class SpineMap:
     """This patient's L1-L5 seen from the back, in the canonical spine frame the atlas works in,
     and a way to place any canonical position on it. Coordinates: (lateral, cranio-caudal) mm from
-    the population L4 target, the frame of ``plot_atlas.py``'s panel (c).
+    the population L4 target, the frame the atlas plans in.
 
     Probe positions are points on the skin, so each vertebra is drawn where the probe would sit to
     image it: every column of its voxels is carried straight up to the skin (the direction the

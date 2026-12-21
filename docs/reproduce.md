@@ -12,7 +12,12 @@ python scripts/report/comparison_table.py --out results/tables/comparison
 python scripts/report/full_results.py     --out results/tables/full_results
 python scripts/report/plot_results.py     --out docs/assets/results
 python scripts/report/plot_real_robot.py  --out docs/assets/real_robot
+python scripts/report/plot_atlas.py       --out docs/assets/atlas
+python scripts/report/plot_system.py      --out docs/assets/system
 ```
+
+The README figures are set in Source Serif 4, vendored in `style/fonts` with its licence
+(`style/readme.py`); the paper's figures keep `style/style.py`.
 
 ## 2 · A closed-loop run (GPU)
 
@@ -42,13 +47,7 @@ python scripts/report/record_episode.py --record-dir results/episodes --only s09
   --patients s0940 --episodes 2
 ```
 
-The recording also keeps the atlas's 32 hypotheses and their weights at every step, which the
-atlas figure draws:
-
-```bash
-python scripts/report/plot_atlas.py --episode results/episodes/retrieval_single_cem__s0940__ep1.npz \
-    --out docs/assets/atlas
-```
+The recording also keeps the atlas's 32 hypotheses and their weights at every step.
 
 The cost maps (the README's *Why appearance is not enough*) render a grid of probe positions over the
 same patient's back and score each frame with both controllers' costs; every finished row is kept

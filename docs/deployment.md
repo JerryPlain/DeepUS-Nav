@@ -8,7 +8,7 @@ calibration, a session step by step, how runs are scored, and the failures met o
 their fixes. The code is the ROS 2 Jazzy package [`real_robot/rus_wm`](../real_robot/rus_wm);
 the two recorded runs are in [`real_robot/runs`](../real_robot/runs).
 
-<p align="center"><img src="assets/real_robot.png" width="100%" alt="The rig and the two runs"/></p>
+<p align="center"><img src="assets/real_robot.png" width="100%" alt="The rig, and the distance to L4 along the spine in the two runs"/></p>
 
 **Contents** — [1 The rig](#1--the-rig) · [2 Wiring](#2--wiring) · [3 Network](#3--network-and-ros-2-domains) ·
 [4 Robot PC](#4--robot-pc-ws1-franka-and-ros2_control) · [5 Inference PC](#5--inference-pc-ws2-bridge-ultrasound-models) ·
@@ -192,7 +192,7 @@ plotting; [`tools/README.md`](../real_robot/rus_wm/tools/README.md) lists each o
 
 ### ROS 2 interface
 
-<p align="center"><img src="assets/system.png" width="100%" alt="The two workstations, the Zenoh link and the topics of one control step"/></p>
+<p align="center"><img src="assets/system.png" width="100%" alt="The two workstations, the Zenoh link, and how a move and the arm's pose travel"/></p>
 
 | Topic / service | Type | From → to | Rate |
 |---|---|---|---|

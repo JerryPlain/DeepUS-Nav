@@ -140,7 +140,7 @@ def plot(args) -> None:
     from matplotlib.colors import LinearSegmentedColormap
     from scipy import ndimage
 
-    from style.style import TYPE, C, apply_style, save
+    from style.readme import C, W, apply, save
 
     z = np.load(args.cache)
     if not z["done"].all():
@@ -153,12 +153,15 @@ def plot(args) -> None:
         cmd = np.asarray(e["command"], float)
         ep[key] = np.c_[(cmd[:, 0] - gx) * sp, (cmd[:, 1] - gz) * sp]
 
-    apply_style()
-    GOLD, INK = "#C9A13B", "#222222"
+    apply()
     from matplotlib import patheffects
-    cmap = LinearSegmentedColormap.from_list("near", ["#262A31", "#5B616B", "#A3A8AF", "#E4E6E9", "#FFFFFF"])
-    halo = [patheffects.withStroke(linewidth=2.4, foreground="white")]
-    ext = (lat[0] - args.step_mm / 2, lat[-1] + args.step_mm / 2, cc[0] - args.step_mm / 2, cc[-1] + args.step_mm / 2)
+
+    gold, ink = C["gold"], "#555555"
+    ramp = ["#262A31", "#5B616B", "#A3A8AF", "#E4E6E9", "#FFFFFF"]
+    cmap = LinearSegmentedColormap.from_list("near", ramp)
+    halo = [patheffects.withStroke(linewidth=3.2, foreground="white")]
+    ext = (lat[0] - args.step_mm / 2, lat[-1] + args.step_mm / 2, cc[0] - args.step_mm / 2,
+           cc[-1] + args.step_mm / 2)
     # the vertebrae's footprints, as outlines on the same mm grid
     res = 0.5
     gxs = np.arange(ext[0], ext[1], res)
@@ -176,46 +179,53 @@ def plot(args) -> None:
         outlines[name] = occ
         level[name] = float(mm[:, 1].mean())
 
-    panels = (("true", "(a) True distance to the L4 plane", "mm"),
-              ("wm", "(b) World model: how unlike L4 it looks", "feature distance"),
-              ("atlas", "(c) Atlas: expected distance to L4", "mm"))
-    fig, axes = plt.subplots(1, 3, figsize=(6.875, 3.55), layout="constrained")
-    for ax, (key, title, unit) in zip(axes, panels):
+    r_wm, r_at = spearman(z["true"], z["wm"]), spearman(z["true"], z["atlas"])
+    panels = (("true", "True distance to L4", "what navigation needs"),
+              ("wm", "World model's score", f"agrees with the truth: {r_wm:.2f}"),
+              ("atlas", "Atlas's cost", f"agrees with the truth: {r_at:.2f}"))
+    fig, axes = plt.subplots(1, 3, figsize=(W, 5.3), gridspec_kw={"wspace": 0.06})
+    fig.subplots_adjust(left=0.01, right=0.99, top=0.88, bottom=0.17)
+    for ax, (key, title, sub) in zip(axes, panels):
         v = z[key]
         lo, hi = np.nanpercentile(v, [2, 98])
-        im = ax.imshow(v, origin="lower", extent=ext, cmap=cmap, vmin=lo, vmax=hi, interpolation="bicubic",
-                       aspect="equal")
-        ax.contour(gxs, gzs, outlines["L4"], levels=[0.5], colors=[GOLD], linewidths=[1.2])
+        ax.imshow(v, origin="lower", extent=ext, cmap=cmap, vmin=lo, vmax=hi,
+                  interpolation="bicubic", aspect="equal")
+        ax.contour(gxs, gzs, outlines["L4"], levels=[0.5], colors=[gold], linewidths=[2.0])
         for k, col in (("wm", C["wm"]), ("atlas", C["atlas"])):
             path = ep[k]
-            ax.plot(path[:, 0], path[:, 1], color=col, lw=1.1, solid_capstyle="round", zorder=4,
-                    path_effects=halo)
-            ax.plot(*path[-1], "o", ms=4.6, color=col, mec="white", mew=0.5, zorder=5)
-        ax.plot(*ep["atlas"][0], "o", ms=4.2, mfc="white", mec=INK, mew=0.7, zorder=5)
-        ax.plot(0, 0, marker="*", ms=8, color=GOLD, mec="#6B5420", mew=0.5, zorder=6)
-        ax.set_title(title, fontsize=TYPE["small"], loc="left")
-        ax.set_xticks([-40, 0, 40])
-        ax.set_xlabel("lateral (mm)", fontsize=TYPE["tiny"])
-        ax.tick_params(labelsize=TYPE["tiny"])
-        ax.grid(False)
-        ax.set_yticks([level[n] for n in LUMBAR])
-        ax.set_yticklabels(LUMBAR if ax is axes[0] else [])
-        ax.set_xlim(ext[0], ext[1])                     # after the ticks, which would widen it
+            ax.plot(path[:, 0], path[:, 1], color=col, lw=2.0, zorder=4, path_effects=halo)
+            ax.plot(*path[-1], "o", ms=7, color=col, mec="white", mew=1.0, zorder=5)
+        ax.plot(*ep["atlas"][0], "o", ms=7, mfc="white", mec=ink, mew=1.2, zorder=5)
+        ax.plot(0, 0, marker="*", ms=12, color=gold, mec="#6B5420", mew=0.6, zorder=6)
+        ax.set_xlim(ext[0], ext[1])
         ax.set_ylim(ext[2], ext[3])
-        for s in ax.spines.values():
-            s.set_visible(True)
-            s.set_linewidth(0.5)
-        cb = fig.colorbar(im, ax=ax, orientation="horizontal", fraction=0.05, pad=0.02, aspect=28)
-        cb.set_label(f"{unit}, lower = closer", fontsize=TYPE["tiny"])
-        cb.ax.tick_params(labelsize=TYPE["tiny"], length=1.5, width=0.4)
-        cb.outline.set_linewidth(0.4)
-    handles = [plt.Line2D([], [], color=C["atlas"], lw=1.0, label="representative atlas, its episode"),
-               plt.Line2D([], [], color=C["wm"], lw=1.0, label="world model, its episode"),
-               plt.Line2D([], [], ls="", marker="o", ms=4.2, mfc="white", mec=INK, label="shared start"),
-               plt.Line2D([], [], ls="", marker="*", ms=7, color=GOLD, mec="#6B5420", label="goal (L4 plane)")]
-    fig.legend(handles=handles, loc="lower center", ncol=4, fontsize=TYPE["tiny"], bbox_to_anchor=(0.5, -0.06))
+        ax.set_xticks([])
+        ax.set_yticks([])
+        ax.grid(False)
+        for spine in ax.spines.values():
+            spine.set_visible(False)
+        ax.text(0, 1.075, title, transform=ax.transAxes, fontsize=10.5, fontweight="semibold",
+                va="bottom")
+        ax.text(0, 1.02, sub, transform=ax.transAxes, fontsize=9, color=C["muted"], va="bottom")
+    handles = [plt.Line2D([], [], color=C["atlas"], lw=2.4, label="atlas episode"),
+               plt.Line2D([], [], color=C["wm"], lw=2.4, label="world-model episode"),
+               plt.Line2D([], [], ls="", marker="o", ms=7, mfc="white", mec=ink,
+                          label="shared start"),
+               plt.Line2D([], [], ls="", marker="*", ms=11, color=gold, label="goal"),
+               plt.Line2D([], [], color=gold, lw=2.0, label="L4")]
+    fig.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 0.065),
+               handlelength=1.8, columnspacing=1.6)
+    cax = fig.add_axes([0.36, 0.03, 0.28, 0.016])
+    cax.imshow(np.linspace(0, 1, 256)[None, :], aspect="auto", cmap=cmap)
+    cax.set_xticks([])
+    cax.set_yticks([])
+    for spine in cax.spines.values():
+        spine.set_visible(False)
+    cax.text(-0.02, 0.5, "closer", transform=cax.transAxes, ha="right", va="center", fontsize=9,
+             color=C["muted"])
+    cax.text(1.02, 0.5, "farther", transform=cax.transAxes, ha="left", va="center", fontsize=9,
+             color=C["muted"])
     save(fig, args.out)
-    r_wm, r_at = spearman(z["true"], z["wm"]), spearman(z["true"], z["atlas"])
     print(f"wrote {args.out}.pdf/.png; Spearman with the true distance on this grid: "
           f"world model {r_wm:+.2f}, atlas {r_at:+.2f} ({int(np.isfinite(z['true']).sum())} positions)")
 

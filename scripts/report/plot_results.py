@@ -2,16 +2,13 @@
 
     python scripts/report/plot_results.py --out docs/assets/results
 
-(a) distance to the L4 goal over the episode: median over patients of each patient's
-    median trace, with the interquartile range across patients; random actions and
-    standing still for reference.
-(b) the acquisition and endpoint rates, patient means with 95 % patient-bootstrap
-    intervals; random actions as a grey tick.
-(c) where the remaining error lies: median |error| over the last five states, lateral and
-    cranio-caudal, against the across-patient spread (s.d.) of the population L4 target.
+The distance to the L4 goal over the 80 steps: for each controller, the median over patients
+of each patient's median trace, with the interquartile range across patients as a band;
+oracle geometry, random actions and standing still as medians for reference. The world
+model's closest approach and both controllers' last values are written on the plot.
 
-Every number is recomputed from the per-episode ledgers with the definitions of
-`comparison_table.py`, so the figure and the README table agree.
+Every trace is read from the per-episode ledgers of the main table (`comparison_table.py`),
+so the figure and the README agree. Style: `style/readme.py`.
 """
 from __future__ import annotations
 
@@ -28,23 +25,20 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from axis_table import Spine
-from axis_table import episode as axis_episode
-from comparison_table import RUNS, load, load_axes, summarise
+from comparison_table import RUNS
 
-from style.style import TYPE, C, figure, save
+from style.readme import C, W, apply, save
 
 FLOORS = "results/test/ledgers/test_final_floors__test.episodes.jsonl"
-FLOORS_AXES = "results/test/axes_ledgers/axes_floors__test.episodes.jsonl"
-TARGET = "checkpoints/atlas/atlas_target.json"
-RATES = [("reach30", "30-mm reach"), ("dw30", "dwell@30"), ("level", "at target level"),
-         ("l4", "L4 in final image")]
+REFERENCES = (("oracle_geometry", C["ink"], (0, (1, 1.6)), "oracle geometry"),
+              ("random", C["grey"], (0, (5, 3)), "random moves"),
+              ("no_op", C["grey"], (0, (1, 2.2)), "standing still"))
 
 
 def traces(path: str, policy: str) -> np.ndarray:
     """(patients, 81) within-patient median distance trace."""
     by = defaultdict(list)
-    for line in Path(path).read_text().splitlines():
+    for line in (ROOT / path).read_text().splitlines():
         r = json.loads(line)
         if r["policy"] == policy:
             by[r["patient"]].append(np.asarray(r["metrics"]["ours_pos_error_trace_mm"], float))
@@ -52,97 +46,55 @@ def traces(path: str, policy: str) -> np.ndarray:
     return np.stack([np.median(np.stack([t[:n] for t in v]), axis=0) for v in by.values()])
 
 
-def boot(values, rng, n_boot: int = 2000) -> tuple[float, float, float]:
-    v = np.asarray([x for x in values if np.isfinite(x)], float)
-    means = v[rng.integers(0, len(v), (n_boot, len(v)))].mean(axis=1)
-    return float(v.mean()), float(np.percentile(means, 2.5)), float(np.percentile(means, 97.5))
-
-
 def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", type=Path, default=Path("docs/assets/results"))
-    ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
-    rng = np.random.default_rng(args.seed)
 
-    arms = {code: summarise(load(*RUNS["test"][code])[0]) for code in ("WM", "Atlas")}
-    spine = Spine("main")
-    axes = load_axes(spine)
-    for code, table in arms.items():
-        for pid, d in axes[code].items():
-            table.setdefault(pid, {}).update(d)
-    rand = summarise(load(FLOORS, "random")[0])
-    by = defaultdict(list)
-    for line in Path(FLOORS_AXES).read_text().splitlines():
-        r = json.loads(line)
-        if r["policy"] == "random":
-            by[r["patient"]].append(float(axis_episode(r["metrics"], spine)["final_same"]))
-    for pid, v in by.items():
-        rand.setdefault(pid, {})["level"] = float(np.mean(v))
+    import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
 
-    fig, (a, b, c) = figure(ncols=3, width="double", height=2.15,
-                            gridspec_kw={"width_ratios": [1.25, 1.15, 0.8]})
-
-    # (a) distance over the episode
-    style = {"Atlas": (C["atlas"], "representative atlas", "-"), "WM": (C["wm"], "world model", "-")}
-    for policy, label, colour, ls in (("no_op", "standing still", "#999999", ":"),
-                                      ("random", "random actions", "#999999", "--")):
+    apply()
+    fig, ax = plt.subplots(figsize=(W, 3.9))
+    for policy, colour, ls, _ in REFERENCES:
         t = traces(FLOORS, policy)
-        a.plot(np.arange(t.shape[1]), np.median(t, 0), ls, color=colour, lw=0.9, label=label)
-    for code in ("WM", "Atlas"):
-        colour, label, ls = style[code]
+        ax.plot(np.arange(t.shape[1]), np.median(t, 0), color=colour, lw=1.2, ls=ls, zorder=2)
+    medians = {}
+    for code in ("Atlas", "WM"):
+        colour = C["atlas"] if code == "Atlas" else C["wm"]
         t = traces(*RUNS["test"][code])
         x = np.arange(t.shape[1])
-        a.fill_between(x, *np.percentile(t, [25, 75], axis=0), color=colour, alpha=0.15, lw=0)
-        a.plot(x, np.median(t, 0), ls, color=colour, label=label)
-    a.axhline(30, color=C["dark"], lw=0.5, ls=(0, (1, 2)))
-    a.text(1, 28.5, "30 mm", ha="left", va="top", fontsize=TYPE["tiny"], color=C["dark"])
-    a.set(xlim=(0, 80), ylim=(0, 100), xlabel="step", ylabel="distance to the L4 goal (mm)")
-    handles, labels = a.get_legend_handles_labels()
-    order = [3, 2, 1, 0]
-    a.legend([handles[i] for i in order], [labels[i] for i in order], loc="upper left",
-             fontsize=TYPE["tiny"], ncol=2, columnspacing=1.0)
-    a.set_title(r"(a) distance to the goal $\downarrow$, 83 unseen patients", loc="left")
+        lo, hi = np.percentile(t, [25, 75], axis=0)
+        ax.fill_between(x, lo, hi, color=colour, alpha=0.13, lw=0, zorder=1)
+        medians[code] = (np.median(t, 0), colour)
+    for med, colour in medians.values():
+        ax.plot(np.arange(len(med)), med, color=colour, lw=2.4, zorder=4)
 
-    # (b) rates
-    y = np.arange(len(RATES))[::-1]
-    for k, (code, dy) in enumerate((("WM", 0.17), ("Atlas", -0.17))):
-        for yi, (key, _) in zip(y, RATES):
-            m, lo, hi = boot([d.get(key, np.nan) for d in arms[code].values()], rng)
-            b.barh(yi + dy, 100 * m, height=0.32, color=style[code][0], alpha=0.9, lw=0)
-            b.plot([100 * lo, 100 * hi], [yi + dy] * 2, color=C["dark"], lw=0.7)
-            b.text(100 * hi + 1.5, yi + dy, f"{100 * m:.1f}", va="center", fontsize=TYPE["tiny"])
-    for yi, (key, _) in zip(y, RATES):
-        r = np.nanmean([d.get(key, np.nan) for d in rand.values()])
-        b.plot([100 * r] * 2, [yi - 0.4, yi + 0.4], color="#777777", lw=1.0)
-    b.set_yticks(y, [lab for _, lab in RATES])
-    b.set(xlim=(0, 100), xlabel="% (mean over patients)")
-    b.grid(axis="y", visible=False)
-    b.grid(axis="x", visible=True)
-    b.set_title(r"(b) rates $\uparrow$, 95 % CI", loc="left")
-    from matplotlib.lines import Line2D
-    b.legend([Line2D([], [], color="#777777", lw=0, marker="|", ms=7, mew=1.0)],
-             ["random actions"], loc="lower right", fontsize=TYPE["tiny"], borderaxespad=0.1)
-    b.set_ylim(-1.05, 3.55)
+    ax.axhline(30, color="#bdb4aa", lw=1.0, zorder=0)
+    ax.text(79, 28.5, "30 mm", ha="right", va="top", fontsize=9, color=C["muted"])
+    wm, wm_colour = medians["WM"]
+    k = int(np.argmin(wm))
+    ax.plot([k], [wm[k]], "o", ms=5.5, mfc="white", mec=wm_colour, mew=1.6, zorder=5)
+    ax.plot([k, k], [wm[k] + 2.2, wm[k] + 7], color=wm_colour, lw=1.0, zorder=5)
+    ax.text(k, wm[k] + 8, f"{wm[k]:.1f} mm, step {k}", ha="center", va="bottom", fontsize=9.5,
+            color=wm_colour)
+    for med, colour in medians.values():
+        ax.text(81, med[-1], f"{med[-1]:.1f}", ha="left", va="center", fontsize=10, color=colour,
+                clip_on=False)
 
-    # (c) per-axis error against the target's own spread
-    target = json.loads((ROOT / TARGET).read_text())
-    spread = np.asarray(target["std_per_axis"]) * np.asarray(target["scale_mm_per_unit"])
-    cols = [("ax_x", "lateral", spread[0]), ("ax_y", "cranio-\ncaudal", spread[2])]
-    for j, (key, label, sd) in enumerate(cols):
-        for code, dx in (("WM", -0.13), ("Atlas", 0.13)):
-            m, lo, hi = boot([d.get(key, np.nan) for d in arms[code].values()], rng)
-            c.errorbar(j + dx, m, yerr=[[m - lo], [hi - m]], fmt="o", color=style[code][0],
-                       ms=4, elinewidth=0.8, capsize=0)
-            c.text(j + dx + 0.07, m, f"{m:.0f}", va="center", fontsize=TYPE["tiny"])
-        c.plot([j - 0.32, j + 0.32], [sd, sd], color="#777777", lw=1.0, ls="--")
-    c.text(0, spread[0] - 1.2, "L4 spread across\npatients (s.d.)", ha="center", va="top",
-           fontsize=TYPE["tiny"], color="#555555")
-    c.set_xticks([0, 1], [lab for _, lab, _ in cols])
-    c.set(xlim=(-0.75, 1.5), ylim=(0, 45), ylabel=r"final $|$error$|$ (mm)")
-    c.set_title(r"(c) error left $\downarrow$, by axis", loc="left")
-
+    ax.grid(False)
+    ax.set(xlim=(0, 80), ylim=(0, 80), xlabel="step", ylabel="distance to L4 (mm)")
+    ax.set_yticks([0, 20, 40, 60, 80])
+    handles = [Line2D([], [], color=C["atlas"], lw=2.4, label="representative atlas"),
+               Line2D([], [], color=C["wm"], lw=2.4, label="world model")]
+    handles += [Line2D([], [], color=colour, lw=1.2, ls=ls, label=label)
+                for _, colour, ls, label in REFERENCES]
+    ax.legend(handles=handles, loc="lower center", ncol=5, bbox_to_anchor=(0.5, 1.02),
+              handlelength=2.0, columnspacing=1.2, fontsize=9.2)
     save(fig, args.out)
+    print(f"wrote {args.out}.png/.pdf; world model closest {wm[k]:.1f} mm at step {k}, "
+          + ", ".join(f"{c} ends {m[-1]:.1f} mm" for c, (m, _) in medians.items()))
 
 
 if __name__ == "__main__":

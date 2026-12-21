@@ -65,8 +65,8 @@ The first condition fails: in ultrasound, L3, L4 and L5 look alike ([evidence](#
 
 <p align="center"><img src="docs/assets/atlas.png" width="100%" alt="The representative atlas: built once from training patients, used at every step"/></p>
 
-<sub>(a) Built once from training frames whose probe positions are known. (b) The loop run at every step. (c) Real data from
-one test episode: the 32 guesses (dot size = weight) at the start and at step 30, the true path, and the L4 target.</sub>
+<sub>Top: built once from training frames whose probe positions are known. Bottom: the loop run at every step, where the
+current frame is looked up once and its 32 guesses are moved by each candidate action.</sub>
 
 | Design | Why |
 |---|---|
@@ -116,7 +116,7 @@ Patient-level means; Δ with a 95 % patient-bootstrap interval.
 | Lateral error (mm) ↓ | 34.2 | **27.8** | −6.4 [−11.4, −1.4] |
 | Time per step (s) ↓ | 6.72 | **1.45** | |
 
-<p align="center"><img src="docs/assets/results.png" width="100%" alt="Distance to the goal, rates and per-axis error"/></p>
+<p align="center"><img src="docs/assets/results.png" width="100%" alt="Distance to L4 over the 80 steps on 83 unseen patients: medians with interquartile ranges"/></p>
 
 - **Both find the region; only the atlas stays on the right vertebra.** The world model ends at
   the target level about as often as random actions (30.9 % vs 28.1 %).
@@ -126,7 +126,7 @@ Patient-level means; Δ with a 95 % patient-bootstrap interval.
 **Real robot.** Franka FR3 over a lumbar-spine phantom, live Siemens B-mode, both models
 unchanged from simulation. One run each: a demonstration, not a statistic.
 
-<p align="center"><img src="docs/assets/real_robot.png" width="100%" alt="The rig and the two runs"/></p>
+<p align="center"><img src="docs/assets/real_robot.png" width="100%" alt="The rig, and the distance to L4 along the spine in the two runs"/></p>
 
 | Distance to L4 along the spine | Representative atlas | World model |
 |---|:---:|:---:|
@@ -140,9 +140,9 @@ Videos, arm and live B-mode side by side (10×): [atlas](docs/assets/real_atlas.
 
 <p align="center"><img src="docs/assets/cost_maps.png" width="100%" alt="True distance, the world model's goal cost and the atlas's cost over one test patient's back"/></p>
 
-<sub>Every probe position over test patient s0940's back. (a) True distance to L4. (b) The world model's score of the
-<i>true</i> frame, i.e. a perfect prediction. (c) The atlas's cost. Darker = closer by that measure; gold: L4. Rank
-correlation with (a): world model 0.36, atlas 0.66. <code>scripts/report/plot_cost_maps.py</code></sub>
+<sub>Every probe position over test patient s0940's back, scored three ways: the true distance to L4, the world model's
+score of the <i>true</i> frame (a perfect prediction), and the atlas's cost. Darker = closer by that measure; gold: L4.
+Rank correlation with the true distance: world model 0.36, atlas 0.66. <code>scripts/report/plot_cost_maps.py</code></sub>
 
 The world model does not fail because it predicts badly; "looks like L4" itself says little about
 where L4 is:
@@ -203,7 +203,7 @@ from the per-episode ledgers by a script.
 
 ## Real robot
 
-<p align="center"><img src="docs/assets/system.png" width="100%" alt="The two workstations, the Zenoh link and the topics of one control step"/></p>
+<p align="center"><img src="docs/assets/system.png" width="100%" alt="The two workstations, the Zenoh link, and how a move and the arm's pose travel"/></p>
 
 - **WS2 (Jetson)** does all the thinking: grabs the scanner's image, resamples the convex sector
   into the simulator's 75 × 100 mm window, plans once per second and guards every step.
