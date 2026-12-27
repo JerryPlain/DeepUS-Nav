@@ -2,7 +2,7 @@
 
 # DeepUS-Nav
 
-**Towards Fully Autonomous Robotic Ultrasound Navigation**
+**Anatomy-Guided Robotic Ultrasound Navigation for Unseen Patients**
 
 [![Python](https://img.shields.io/badge/python-3.10%E2%80%933.12-3776AB?logo=python&logoColor=white)](#1--install)
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C?logo=pytorch&logoColor=white)](https://pytorch.org)
@@ -311,7 +311,7 @@ DeepUS-Nav/
 ```bibtex
 @software{zhou2026deepusnav,
   author = {Zhou, Shijie},
-  title  = {{DeepUS-Nav}: Towards Fully Autonomous Robotic Ultrasound Navigation},
+  title  = {{DeepUS-Nav}: Anatomy-Guided Robotic Ultrasound Navigation for Unseen Patients},
   url    = {https://github.com/JerryPlain/DeepUS-Nav},
   year   = {2026},
 }
