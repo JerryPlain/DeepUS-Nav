@@ -399,10 +399,12 @@ def main() -> None:
             d.text((x + 20 * S, uy - 38 * S), f"{name}  ·  live B-mode", font=F["label"], fill=(214, 218, 226))
             if live:
                 pic.paste(Image.fromarray(clip_at(live, key, t)), (x, uy))
-            along = np.abs(runs[key]["cranio_mm"])
-            rows = [(f"{along[0]:.1f}", "start"), (f"{along.min():.1f}", "closest"), (f"{along[-1]:.1f}", "end")]
+            along = runs[key]["cranio_mm"]          # signed: the atlas run passes L4
+            beyond = along[0] * along[-1] < 0
+            rows = [(f"{abs(along[0]):.1f}", "start"),
+                    (f"{abs(along[-1]):.1f}", "end, beyond L4" if beyond else "end")]
             ny = uy + uh + 26 * S
-            cw = uw // 3
+            cw = uw // 2
             for j, (num, lab) in enumerate(rows):
                 d.text((x + j * cw, ny), num, font=F["num"], fill=c)
                 d.text((x + j * cw, ny + 42 * S), lab, font=F["tiny"], fill=MUTED)

@@ -263,7 +263,11 @@ deepusnav_inference:
     # setting: measure them with `python tools/fan_fit.py --probe-radius-mm <R>` (or
     # --depth-cm) and `--apply` sets them live; paste its yaml here to keep them. All
     # zeros = not fitted: the raw sector is fed and the status line says RAW FAN.
-    # Fitted 2026-09-21 on the convex crop at a 60 mm probe radius (scanner at ~10 cm).
+    # Fitted 2026-09-21 on the convex crop at a 60 mm probe radius (scanner at ~10 cm), and
+    # kept because both recorded runs used them. They are wrong: the window comes out at
+    # 62 x 83 mm and starts 14 mm below the face. Measured on the recording and the scanner's
+    # depth ticks, the same crop has apex [439.7, -332.4], face radius 378.0, half angle 32.6,
+    # far arc 986.8 and 0.1643 mm/px (docs/deployment.md, section 6).
     rectify_fan: true
     fan_apex_px: [445.75, -172.92]
     fan_face_radius_px: 302.12

@@ -245,8 +245,8 @@ def test_the_belief_is_shown_but_never_as_the_distance() -> None:
 
 
 def test_the_spine_axis_is_scored_apart_from_the_plane() -> None:
-    """Run 20260921_1732 ended 1.2 mm from L4 along the spine and 76 mm off it across.
-    A single planar number reports only the second."""
+    """Run 20260921_1732 passed within 1.2 mm of L4 along the spine, 76 mm off it across,
+    and ended 19.8 mm away. A single planar number reports only the lateral offset."""
     cranio = np.array([80.7, 40.0, 5.0, 1.2, 12.0, 19.8])
     lateral = np.array([51.5, 60.0, 70.0, 75.8, 75.8, 75.8])
     m = rm.episode_metrics(np.hypot(lateral, cranio), lateral_mm=lateral, cranio_mm=cranio)

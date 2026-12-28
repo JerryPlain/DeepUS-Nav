@@ -120,10 +120,11 @@ def episode_metrics(pos_error_mm: np.ndarray, *, lateral_mm: np.ndarray | None =
         **acquisition_metrics(pos),
     }
     if cranio_mm is not None:
-        # The rig's two axes are not equally measurable, so they are scored apart as well
-        # as together. On 2026-09-21 the atlas placed the probe 1.2 mm from L4 along the
-        # spine while 76 mm off it across, and a single planar number says only the
-        # second. Prefixed rather than replacing anything: `ours_*` stays the plane.
+        # The lateral offset is set by hand before a run is armed, so the two axes are
+        # scored apart as well as together. On 2026-09-21 a run passed within 1.2 mm of L4
+        # along the spine while 76 mm off it across, and a single planar number says only
+        # the second. The best value is a closest approach, not an arrival: read it with
+        # the final one. Prefixed rather than replacing anything: `ours_*` stays the plane.
         along = episode_metrics(np.abs(np.asarray(cranio_mm, dtype=float)),
                                 success_mm=success_mm)
         out.update({f"cranio_{k}": v for k, v in along.items()
@@ -338,8 +339,9 @@ def write_results(rows: list[dict], out_dir: Path) -> tuple[Path, Path]:
             f"{(f'{np.mean(bg):+.1f}' if bg else '—')} |")
     lines += ["", "## Every run", "",
               "Two columns per axis: the plane the probe moves in, and the spine axis alone. "
-              "This rig localises along the spine and not across it, and one planar number "
-              "hides that.", "",
+              "The lateral offset is set by hand before arming, and one planar number shows "
+              "little else. A small best value can be the probe passing L4: read it with the "
+              "final one.", "",
               "| run | profile | rect | steps | planar best/final | along-spine best/final | "
               "planar succ@10 | along-spine succ@10 | along-spine hit@30 | stop | "
               "own view start→end (best) |",

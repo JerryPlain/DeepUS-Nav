@@ -254,13 +254,17 @@ frames at one place and the odometry that had been sharpening it is gone.
 So the geometry was most of the problem and not all of it. Good enough to arm a trial
 run with every guard on and expectations set for a staircase, not a straight line.
 
+(Added 2026-12-29: this fit was wrong. On the scanner's depth ticks the scale is 0.164 mm/px,
+so the window was 62 x 83 mm and began 14 mm below the face; `docs/deployment.md`, section 6.
+The tracking above was measured with that window.)
+
 ## Why the world model walked away from L4
 
 Run `20260921_1856`, `model:=vjepa` with the greedy planner and the appearance goal, spent
 47 steps walking 83 mm **away** along the spine while its goal cost went *down*, from 157
 to 143. The atlas, on the same rig, the same calibration and the same target an hour
-earlier, proposed spine components spanning -3.0 to +3.0 mm and closed from 70 mm to
-1.2 mm. So the basis, the signs and the action mapping are not the difference. The
+earlier, proposed spine components spanning -3.0 to +3.0 mm, moved toward L4 and passed
+it. So the basis, the signs and the action mapping are not the difference. The
 proposal itself was: over 47 steps the world model chose 2 of its 8 candidates and never
 once proposed a negative spine component.
 
@@ -408,7 +412,7 @@ change lands on the axis that should not have moved. Not a sign error: an invert
 lateral column would give −47.9 lateral and nothing in cranio-caudal. Not swapped axes
 either, since `axis_probe3.py +Y` reads cleanly out-of-plane and a +74.7 mm cranio-caudal
 sweep moved the cranio estimate +31.5 mm, the right way — so +47 mm of *lateral* moves
-that estimate four times as far as +75 mm of cranio-caudal does, and the wrong way.
+that estimate twice as far as +75 mm of cranio-caudal does.
 
 The physical reading is that 47 mm across a lumbar spine takes the probe off the spinous
 process altogether, and the nearest atlas neighbours to that picture are frames from
@@ -429,4 +433,5 @@ the wrong way" while the probe was in fact closing on L4 along the spine, 92 mm 
 
 So the lateral offset is set by hand before arming, and only then. `to_target.py` until
 it reads the arrival mark, then back off along Y alone for a start position. The one run
-that began on the line, 20260921_1655, finished 1.7 mm from L4 along the spine.
+that began on the line, 20260921_1655, finished 1.7 mm from L4 along the spine -- where its
+travel budget ran out, not because it had arrived.

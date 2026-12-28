@@ -8,7 +8,7 @@ calibration, a session step by step, how runs are scored, and the failures met o
 their fixes. The code is the ROS 2 Jazzy package [`real_robot/rus_wm`](../real_robot/rus_wm);
 the two recorded runs are in [`real_robot/runs`](../real_robot/runs).
 
-<p align="center"><img src="assets/real_robot.png" width="100%" alt="The rig, and the distance to L4 along the spine in the two runs"/></p>
+<p align="center"><img src="assets/real_robot.png" width="100%" alt="The rig, and the place of the probe along the spine in the two runs"/></p>
 
 **Contents** — [1 The rig](#1--the-rig) · [2 Wiring](#2--wiring) · [3 Network](#3--network-and-ros-2-domains) ·
 [4 Robot PC](#4--robot-pc-ws1-franka-and-ros2_control) · [5 Inference PC](#5--inference-pc-ws2-bridge-ultrasound-models) ·
@@ -207,7 +207,7 @@ plotting; [`tools/README.md`](../real_robot/rus_wm/tools/README.md) lists each o
 | `/frame_grabber/us_img` | `sensor_msgs/Image` | `us_screen_pub` → inference, console | 15 Hz, sensor QoS |
 | `/frame_grabber/screen` | `sensor_msgs/Image` | `us_screen_pub` → `fan_fit.py` (the whole display) | reliable, depth 1 |
 | `/fr3/current_pose_throttled` | `geometry_msgs/PoseStamped` | `pose_throttle` → inference | 10 Hz, sample and hold |
-| `/deepusnav/inference/encoder_input` | `sensor_msgs/Image` | inference → the session's bag (the rectified 75 × 100 mm frame the encoder saw) | 1 Hz |
+| `/deepusnav/inference/encoder_input` | `sensor_msgs/Image` | inference → the session's bag (the rectified frame the encoder saw, 150 × 200 pixels) | 1 Hz |
 | `/deepusnav/atlas/localisation` | `std_msgs/String` (JSON) | inference → auto-jog, console, tools | 1 Hz, latched |
 | `/deepusnav/inference/action_proposal` | `std_msgs/Float32MultiArray` | inference → the bag only; not wired to the jog adapter | 1 Hz |
 | `/deepusnav/inference/status` | `std_msgs/String` | inference → console, auto-jog | |
@@ -235,10 +235,18 @@ then remaps every frame with one `cv2.remap`:
 x = \Big(i - \tfrac{W}{2} + \tfrac12\Big)\,p,\qquad z = \Big(j + \tfrac12\Big)\,p,\qquad p = 0.5\ \mathrm{mm}
 ```
 
-for output column $`i`$ and row $`j`$, with pixels outside the sector set to zero. On this rig the
-fit gave a 60 mm face radius and 0.199 mm per display pixel at 10 cm depth. Speckle statistics,
-the resolution a curved array loses with depth and oblique reflections at the fan's edges are
-not corrected.
+for output column $`i`$ and row $`j`$, with pixels outside the sector set to zero. Speckle
+statistics, the resolution a curved array loses with depth and oblique reflections at the fan's
+edges are not corrected.
+
+**The fit of 2026-09-21 was wrong, and both recorded runs used it.** It found a face radius of
+302 display pixels and, with the probe's 60 mm, a scale of 0.199 mm per pixel. On the scanner's own
+depth ticks, 10 cm are 609 pixels: 0.164 mm per pixel, with a face radius of 378 pixels. The window
+that the models got was therefore 62 × 83 mm instead of 75 × 100 mm and began 14 mm below the face.
+The likely cause: `fan_fit.py` reads the outline off one live picture, and over this phantom much of
+the sector is black, so the end of the echoes passes for the edge of the sector. Fitted again on
+three recorded pictures, the face radius comes out at 264, 348 and 381 pixels. Before a run, look
+at `overlay.png`: the top edge of the window has to lie on the face arc.
 
 ### Model profiles
 
@@ -286,7 +294,9 @@ In order, from `real_robot/rus_wm/tools/`, with `ROS_DOMAIN_ID=15`:
    `config/deepusnav_console.yaml`. On our rig: base +X lateral, +Y cranial, −Z into the body.
 3. **The fan.** Set the scanner depth to at least 10 cm, then
    `python fan_fit.py --probe-radius-mm 60 --apply`. The console shows the rectified picture
-   beside the raw one.
+   beside the raw one. Check two things: in `recordings/fan_fit/overlay.png` the window starts on
+   the face arc, and the scale agrees with the scanner's depth ticks. If not, fit again on a
+   picture whose edges are bright.
 4. **Tracking.** `python track_check.py` while jogging by hand: the belief must follow the probe
    before a closed-loop run is worth starting.
 5. **The target.** Hold the probe over L4 by hand and run `python mark_target.py --note "..."`;
@@ -336,9 +346,9 @@ Same phantom, same target, same calibration, same budgets and step size; only th
 | Model | V-JEPA 2 + metric head + 90,800-frame atlas | V-JEPA 2 + DINO-WM predictor |
 | Planner | CEM over a three-frame belief | one-step greedy over 8 candidates |
 | Goal | population L4 target $`\mu`$ | 1,998 L4 appearance exemplars, nearest $`k = 5`$ |
-| Start, along the spine | 70.3 mm | 95.3 mm |
-| **Closest along the spine** ↓ | **1.2 mm** | 95.3 mm (the start) |
-| End, along the spine ↓ | 22.9 mm | 178.0 mm |
+| Start, along the spine | 70.3 mm before L4 | 95.3 mm before L4 |
+| **End, along the spine** | **22.9 mm beyond L4** | 178.0 mm before L4 |
+| Closest along the spine | 1.2 mm, while passing L4 | 95.3 mm (the start) |
 | Steps | 60 (budget) | 47 (the arm stopped following) |
 
 Read these as a demonstration, not a statistic:
@@ -347,9 +357,16 @@ Read these as a demonstration, not a statistic:
 - **The world model used the one-step greedy planner.** A single CEM plan with horizon 5 took
   more than 15 minutes on the Jetson, and a 60-step run needs twelve of them.
 - **The atlas used a three-frame belief**; the headline simulated controller is single-frame.
-- **Success is measured along the spine.** Neither controller corrected the lateral offset set
-  by hand before arming; this matches simulation, where the population target localises well
-  along the spine and poorly across it.
+- **The atlas run passed L4, it did not find it.** It crossed the level of L4 after 57 s without
+  stopping and ended swinging 20 to 29 mm beyond. Its own expected distance to L4 does not follow
+  the true one, and after the crossing only 13 of 43 plans point back
+  ([the run's README](../real_robot/runs/atlas/README.md)).
+- **The window was too small in both runs** ([section 6](#from-a-convex-sector-to-the-atlass-window)).
+  With the right one, replayed on the recorded pictures, the atlas's estimate still does not
+  follow the probe.
+- **Distances are given along the spine.** Neither controller corrected the lateral offset set by
+  hand before arming; in simulation, too, the population target localises well along the spine
+  and poorly across it.
 - The world-model run walked away from L4 while its own goal cost went down: along the spine its
   cost is U-shaped, so it ranks actions by how far they move rather than where they go
   (`tools/wm_probe.py` reproduces the measurement; the run's README has the numbers).
@@ -368,6 +385,7 @@ What actually went wrong while the rig was brought up, and what fixed it:
 | console: `US: waiting`, black live image | no frames on `/frame_grabber/us_img` | the grabber's `video_index`, the crop in `screen_cap_config_convex.yaml`, the scanner not frozen |
 | `ModuleNotFoundError: No module named 'models'` in the inference node | an early version imported the model code from the wrong place | the node now imports `deepusnav` from `$DEEPUSNAV_ROOT/src` and refuses to start, saying so, if that checkout is missing; set `DEEPUSNAV_ROOT` |
 | status shows `RAW FAN` instead of `rectified NN%` | no fan fit for the current crop or depth | rerun `fan_fit.py --apply` after any change of crop or scanner depth |
+| the rectified picture starts below the probe's face | the fan was fitted on a picture whose edges are dark ([section 6](#from-a-convex-sector-to-the-atlass-window)) | fit again on a picture with bright edges and compare the scale with the scanner's depth ticks |
 
 ## 12 · Safety
 

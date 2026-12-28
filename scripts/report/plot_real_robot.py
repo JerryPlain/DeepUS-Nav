@@ -3,8 +3,9 @@
     python scripts/report/plot_real_robot.py --out docs/assets/real_robot
 
 Left, the rig before a run: FR3, convex probe, lumbar phantom in a water tank. Right, the
-distance to the hand-marked L4 target along the spine, per control tick, for both runs, with
-where each started, its closest approach and where it ended written on the plot.
+place of the probe along the spine, per control tick, for both runs, in millimetres from the
+hand-marked L4: positive on the side where both runs started, negative beyond L4. The sign is
+drawn because the atlas run passes L4; its closest approach alone would read as an arrival.
 
 Both runs are read from their own logs (`real_robot/runs/*/*.csv` and `.json`) and scored
 by the deployment package's `run_metrics`, the same code that wrote `results.md` on the
@@ -60,7 +61,7 @@ def main() -> None:
     apply()
     fig, (a, b) = plt.subplots(1, 2, figsize=(W, 3.5),
                                gridspec_kw={"width_ratios": [0.78, 1.4], "wspace": 0.32})
-    b.set(xlabel="time (s)", ylabel="distance to L4 along the spine (mm)")
+    b.set(xlabel="time (s)", ylabel="place along the spine (mm from L4)")
     fig.canvas.draw()
     box = a.get_window_extent()
     ratio = box.width / box.height
@@ -78,25 +79,21 @@ def main() -> None:
 
     for key, (csv, colour, label) in RUNS.items():
         e = errors(ROOT / csv)
-        along = np.abs(e["cranio_mm"])
-        i = int(np.argmin(along))
-        b.plot(e["t"], along, color=colour, lw=2.4)
+        along = e["cranio_mm"]
+        b.plot(e["t"], along, color=colour, lw=2.4, zorder=3)
         b.plot(e["t"][-1], along[-1], "o", color=colour, ms=5.5, mec="white", mew=1.2, zorder=4)
-        text = f"{label}: from {along[0]:.0f} mm, ends {along[-1]:.1f} mm away"
         if key == "atlas":
-            b.plot(e["t"][i], along[i], "o", color=colour, ms=6.5, mec="white", mew=1.4, zorder=4)
-            b.annotate(f"closest {along[i]:.1f} mm", (e["t"][i], along[i]), xytext=(30, 12),
-                       ha="right", va="center", fontsize=9.5, color=colour,
-                       arrowprops={"arrowstyle": "-", "color": colour, "lw": 0.8, "shrinkA": 2,
-                                   "shrinkB": 5})
-            b.text(104, 40, text, ha="right", va="bottom", fontsize=9.5, color=colour)
+            b.text(104, -35, f"{label}: passes L4, ends {-along[-1]:.1f} mm beyond", ha="right",
+                   va="top", fontsize=9.5, color=colour)
         else:
-            b.text(2, 194, text, ha="left", va="top", fontsize=9.5, color=colour)
-        print(f"{key}: start {along[0]:.1f}, closest {along[i]:.1f}, end {along[-1]:.1f} mm")
-    b.axhline(30, color=C["muted"], lw=0.9, ls=(0, (1, 2.5)))
-    b.text(1, 31.5, "30 mm", ha="left", va="bottom", fontsize=9, color=C["muted"])
-    b.set(xlim=(0, 105), ylim=(0, 200))
-    b.set_yticks([0, 50, 100, 150, 200])
+            b.text(2, 217, f"{label}: from {along[0]:.0f} mm, ends {along[-1]:.1f} mm away",
+                   ha="left", va="top", fontsize=9.5, color=colour)
+        print(f"{key}: start {along[0]:.1f}, closest {np.abs(along).min():.1f}, "
+              f"end {along[-1]:.1f} mm")
+    b.axhline(0, color=C["gold"], lw=1.6, zorder=2)
+    b.text(1, 4, "L4", ha="left", va="bottom", fontsize=9.5, color=C["gold"])
+    b.set(xlim=(0, 105), ylim=(-60, 220))
+    b.set_yticks([-50, 0, 50, 100, 150, 200])
     save(fig, args.out)
 
 

@@ -39,8 +39,7 @@ affected by that, and the direction is the finding.
 
 It never proposed going the right way. Over 47 steps it chose 2 of its 8 fixed candidates
 and every proposal had a positive spine component, while the atlas on the same
-calibration proposed spine components spanning -3.0 to +3.0 mm and closed the axis to
-1.2 mm.
+calibration proposed spine components spanning -3.0 to +3.0 mm, moved toward L4 and passed it.
 
 `tools/wm_probe.py` imagines one step from a real frame and sweeps one axis at a time.
 Along the spine the goal cost is a **U**, not a slope: 99.9 at -1.0, 127.6 standing still,
@@ -61,10 +60,10 @@ distance to L4 at **r = -0.69**: further away scored better. One caveat on that 
 the probe stayed between 112 mm and 191 mm out and never came near L4, so it measures the
 cost far away and says nothing about whether there is a basin at L4 itself.
 
-Both routes stand on the same simulated training data and see the same real pictures. The
-atlas's bank is also SonoGym renders, and it closes the spine axis to 1.2 mm. So this is
-not "simulation does not transfer": the atlas's learned metric crosses the gap and this
-route's appearance cost does not.
+Both routes stand on the same simulated training data and see the same real pictures, and
+neither finds L4 on them: the atlas run passes it, and its estimate does not follow the probe
+either (`../atlas/README.md`). What is particular to this route is the shape of its cost. A U
+along the spine rewards moving far, whichever way.
 
 ## Files
 

@@ -4,14 +4,17 @@
         --out docs/assets/deployment
 
 (a) the rig before a run; (b) the live B-mode of the Siemens scanner during the atlas run,
-cropped from the operator console's screen recording (only the image); (c) the same frame
-rectified into the simulator's 75 x 100 mm linear window by the deployment package's own fan
-fit and `FanRectifier`, with the scale pinned by the 60 mm probe radius as on the rig;
-(d) the two computers and what passes between them.
+cropped from the operator console's screen recording (only the image), with the window that
+the rig cut out of it; (c) that window, resampled by the deployment package's own
+`FanRectifier` with the numbers in effect during the run (the .json next to the recording).
+Those numbers were wrong (docs/deployment.md, section 6), so the window is written on the
+figure in its true size and not as the 75 x 100 mm it was meant to be; (d) the two computers
+and what passes between them.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -22,14 +25,18 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "real_robot" / "rus_wm"))
 
 import matplotlib.pyplot as plt  # noqa: E402
-from matplotlib.patches import FancyBboxPatch  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, Rectangle  # noqa: E402
 
 from style.style import C, TYPE, apply_style, save  # noqa: E402
 
 INK, MUTED, LINE = "#222222", "#666666", "#3A3A3A"
 W_IN, H_IN = 6.875, 2.45
-#: the live-image panel of the console recording (2494 x 1400)
-PANEL = (12, 86, 1497, 1000)
+#: the live-image panel of the console recording (2494 x 1400); the picture stands in its middle
+PANEL = (13, 87, 1500, 1002)
+#: the picture at the size the inference node received it, in pixels
+FRAME = (880, 660)
+#: its true scale, from the scanner's own depth ticks: 10 cm from the face arc to the far arc
+MM_PER_PX = 100 / 608.8
 
 
 def frame_at(video: Path, t: float) -> np.ndarray:
@@ -53,17 +60,24 @@ def main() -> None:
     args = ap.parse_args()
 
     from PIL import Image
-    from rus_wm.fan_rectify import FanRectifier, fit_fan, mm_per_px_from
+    import cv2
+    from rus_wm.fan_rectify import FanGeometry, FanRectifier
 
     rgb = frame_at(args.console, args.t)
     x0, y0, x1, y1 = PANEL
     panel = np.ascontiguousarray(rgb[y0:y1, x0:x1].mean(axis=2).astype(np.uint8))
-    g = fit_fan(panel)
-    rect = FanRectifier(g, mm_per_px_from(g, probe_radius_mm=60.0)).apply(panel)
-    # the sector alone, for display: from the face arc's left end to its right end
-    cx = int(g.apex_x)
-    half = int(0.62 * (x1 - x0) / 2)
-    sector = panel[:, max(0, cx - half):cx + half]
+    wide = (y1 - y0) * FRAME[0] / FRAME[1]
+    left = (x1 - x0 - wide) / 2
+    frame = cv2.resize(panel[:, round(left):round(left + wide)], FRAME, interpolation=cv2.INTER_AREA)
+    fan = json.loads(args.console.with_suffix(".json").read_text())["rectification"]
+    g, scale = FanGeometry.from_params(fan), fan["fan_mm_per_px"]
+    rect = FanRectifier(g, scale).apply(frame)
+    # the window in pixels of the frame, and its true size
+    win = (g.apex_x - 37.5 / scale, g.apex_y + g.face_radius_px, 75 / scale, 100 / scale)
+    true_mm = (win[2] * MM_PER_PX, win[3] * MM_PER_PX)
+    # the middle of the picture for display, as wide as it is high
+    cut = (FRAME[0] - FRAME[1]) // 2
+    sector = frame[:, cut:cut + FRAME[1]]
     photo = Image.open(ROOT / args.photo)
     pw, ph = photo.size
     photo = photo.crop((int(0.05 * pw), int(0.04 * ph), int(0.80 * pw), int(0.97 * ph)))
@@ -119,6 +133,7 @@ def main() -> None:
     bh = bw * sh / sw
     b = axes_in(1.57, 1.30 - bh / 2 + 0.10, bw, bh)
     b.imshow(sector, cmap="gray", vmin=0, vmax=255, aspect="auto")
+    b.add_patch(Rectangle((win[0] - cut, win[1]), win[2], win[3], fill=False, ec="white", lw=0.7))
     note(1.57 + bw / 2, 1.30 - bh / 2 + 0.04, "Siemens ACUSON Juniper,\nconvex sector, real time")
 
     # (c) rectified window
@@ -127,7 +142,9 @@ def main() -> None:
     chh = cw * 200 / 150
     c = axes_in(3.30, 1.30 - chh / 2 + 0.10, cw, chh)
     c.imshow(rect, cmap="gray", vmin=0, vmax=255, aspect="auto", interpolation="nearest")
-    note(3.30 + cw / 2, 1.30 - chh / 2 + 0.04, r"75 $\times$ 100 mm," "\n" "the simulator's window")
+    note(3.30 + cw / 2, 1.30 - chh / 2 + 0.04,
+         rf"{true_mm[0]:.0f} $\times$ {true_mm[1]:.0f} mm, as on the rig" "\n"
+         r"(meant: 75 $\times$ 100 mm)")
     arrow((2.90, 1.40), (3.27, 1.40), "fan fit,\nremap")
 
     # (d) the two computers: commands go down the left, the robot's pose comes back up the right

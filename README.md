@@ -39,8 +39,9 @@ probe will be*.
 - **Anatomy as the representation.** A metric embedding in which distance is millimetres, over
   90,800 training frames whose probe positions are known.
 - **Open data, built from CT.** 417 patients and 8.76 M rendered transitions on Hugging Face.
-- **Sim to real, unchanged.** On a Franka FR3 with a live Siemens B-mode, the atlas closed
-  70.3 mm to 1.2 mm along the spine.
+- **On a real robot, nothing retrained.** On a Franka FR3 with a live Siemens B-mode, the atlas
+  steered the probe from 70 mm before L4 to 23 mm beyond it; the world model steered it away.
+  Stopping at L4 on real images is [still open](real_robot/runs/atlas/README.md).
 
 ## Method
 
@@ -128,13 +129,16 @@ Patient-level means; Δ with a 95 % patient-bootstrap interval.
 **Real robot.** Franka FR3 over a lumbar-spine phantom, live Siemens B-mode, both models
 unchanged from simulation. One run each: a demonstration, not a statistic.
 
-<p align="center"><img src="docs/assets/real_robot.png" width="100%" alt="The rig, and the distance to L4 along the spine in the two runs"/></p>
+<p align="center"><img src="docs/assets/real_robot.png" width="100%" alt="The rig, and the place of the probe along the spine in the two runs"/></p>
 
-| Distance to L4 along the spine | Representative atlas | World model |
+| Place along the spine | Representative atlas | World model |
 |---|:---:|:---:|
-| Start | 70.3 mm | 95.3 mm |
-| Closest ↓ | **1.2 mm** | 95.3 mm |
-| End ↓ | **22.9 mm** | 178.0 mm |
+| Start | 70.3 mm before L4 | 95.3 mm before L4 |
+| End | **22.9 mm beyond L4** | 178.0 mm before L4 |
+
+**Neither controller finds L4 on the phantom yet.** Both have only seen simulated images. The
+world model moves away from L4. The atlas run passes it without stopping, and its own estimate of
+the distance does not follow the probe ([what the log shows](real_robot/runs/atlas/README.md)).
 
 Videos, arm and live B-mode side by side (10×): [atlas](docs/assets/real_atlas.mp4) · [world model](docs/assets/real_wm.mp4).
 
@@ -208,7 +212,9 @@ from the per-episode ledgers by a script.
 <p align="center"><img src="docs/assets/system.png" width="100%" alt="The two workstations, the Zenoh link, and how a move and the arm's pose travel"/></p>
 
 - **WS2 (Jetson)** does all the thinking: grabs the scanner's image, resamples the convex sector
-  into the simulator's 75 × 100 mm window, plans once per second and guards every step.
+  into the simulator's 75 × 100 mm window ([too small in both recorded
+  runs](docs/deployment.md#from-a-convex-sector-to-the-atlass-window)), plans once per second and
+  guards every step.
 - **WS1 (robot PC)** runs `franka_ros2` and tracks each target pose at 1 kHz.
 - **Two ROS 2 graphs, one link.** Each machine keeps its own domain (15 and 10); a Zenoh bridge
   carries only the topics that cross, over a single TCP connection.
