@@ -50,8 +50,8 @@ L4. An episode is 80 steps from a random start; it succeeds (**dwell@30**) if th
 within 30 mm of the goal for five consecutive steps.
 
 **One loop, two predictions.** Both controllers run the same loop: encode the frame, score 300
-candidate moves (CEM, 10 iterations), execute the best one, look again. They differ only in what
-they predict for a move:
+candidate moves and draw again around the best 30 (the cross-entropy method, CEM, 10 iterations),
+make the move they settle on, look again. They differ only in what they predict for a move:
 
 | | World model | Representative atlas |
 |---|---|---|
