@@ -238,3 +238,12 @@
     grid-column: 1 / -1;
   }
 }
+
+/* why these steps: the question first, and all bars at the same height */
+.why h3 {
+  min-height: 2.7em;
+}
+.why h3 b {
+  font-weight: 560;
+  color: var(--ink);
+}

@@ -70,9 +70,11 @@ current frame is looked up once and its 32 guesses are moved by each candidate a
 
 | Design | Why |
 |---|---|
-| 4 × 4 grid of frozen V-JEPA 2 tokens | averages speckle away, keeps where the bone surfaces are |
-| Metric head: embedding distance = anatomical mm | retrieval answers only with places training patients were; a regressor would average L3 and L5 into a false L4 |
-| 90,800 atlas frames with known positions | localises a test frame to 27.4 mm (chance 65.3 mm) |
+| Frozen V-JEPA 2 encoder | compares what is in an image, not its speckle and brightness: 37.6 mm off instead of 65.3 mm by chance |
+| 4 × 4 grid of its tokens | averages speckle away, keeps where the bone surfaces are |
+| Metric head: embedding distance = anatomical mm | the encoder knows what an image looks like, not where it was taken: 27.4 mm instead of 37.6 mm |
+| Look-up instead of one predicted place | answers only with places where training patients were; a regressor would average L3 and L5 into a false L4 (32.7 mm) |
+| 90,800 atlas frames with known positions | 227 patients, so that a new one finds similar anatomy |
 | 32 guesses, not one point | a split between L3 and L5 stays split |
 | Motion from the robot's own odometry | nothing has to be imagined |
 | Cost: expected distance of all guesses | the mean of a split belief would sit on L4 |

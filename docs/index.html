@@ -14,7 +14,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,300..700;1,8..60,300..700&display=swap" />
     <link rel="stylesheet" href="demo/showcase.css?v=d87dbe57ab" />
-    <link rel="stylesheet" href="demo/demo.css?v=98608fb7d6" />
+    <link rel="stylesheet" href="demo/demo.css?v=57fc35d5b5" />
     <script type="importmap">
       {
         "imports": {
@@ -107,7 +107,7 @@
           <h2>The project, explained</h2>
           <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
           <div class="told">
-            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=570acbaf" src="assets/explained.mp4?v=570acbaf"></video>
+            <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=e9befbc6" src="assets/explained.mp4?v=e9befbc6"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
           </div>
         </section>
@@ -124,7 +124,7 @@
             <li>
               <span><img src="assets/how-patches.webp" width="480" height="480" loading="lazy" alt="The same image as 16 by 16 coloured patches. Similar colours stand for similar features." /></span>
               <h3>V-JEPA 2</h3>
-              <p>An image encoder describes each of 16&nbsp;&times;&nbsp;16 patches. It is frozen: used as it is, not trained further.</p>
+              <p>Pixel by pixel, two scans of the same place differ: speckle, brightness, another body. An image encoder describes what is in each of 16&nbsp;&times;&nbsp;16 patches instead. It is frozen: used as it is.</p>
             </li>
             <li>
               <span><img src="assets/how-grid.webp" width="480" height="480" loading="lazy" alt="The 16 by 16 patches, averaged to 4 by 4." /></span>
@@ -134,7 +134,7 @@
             <li>
               <span><img src="assets/how-head.webp" width="480" height="480" loading="lazy" alt="The 32 numbers of the live image." /></span>
               <h3>Metric head</h3>
-              <p>A small network turns the grid, 16,384 values, into 32 numbers.</p>
+              <p>The encoder knows what an image looks like, not where it was taken. So a small network turns the grid, 16,384 values, into 32 numbers that do.</p>
             </li>
           </ol>
           <div class="how">
@@ -169,6 +169,28 @@
             </article>
           </div>
           <p class="fine">Live image, guesses and moves are from one step of the recorded episode at the top of this page. The small dots show a sample of the atlas. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/architecture.md">The method in detail</a></p>
+        </section>
+
+        <section class="part">
+          <h2>Why these steps</h2>
+          <p class="part__line">How far off is the place that the robot finds from one image? The median over 71,712 images of 83 patients it had never seen. Lower is better.</p>
+          <div class="duels why">
+            <div class="duel">
+              <h3><b>Why V-JEPA 2?</b> It compares what is in an image, not its speckle and brightness.</h3>
+              <p class="ours"><b>37.6<small>mm</small></b><em>V-JEPA 2</em><i style="--v: 57.6"></i></p>
+              <p class="other"><b>65.3<small>mm</small></b><em>by chance</em><i style="--v: 100"></i></p>
+            </div>
+            <div class="duel">
+              <h3><b>Why a metric head?</b> V-JEPA 2 knows what an image looks like, not where it was taken.</h3>
+              <p class="ours"><b>27.4<small>mm</small></b><em>with it</em><i style="--v: 42"></i></p>
+              <p class="other"><b>37.6<small>mm</small></b><em>without</em><i style="--v: 57.6"></i></p>
+            </div>
+            <div class="duel">
+              <h3><b>Why look it up?</b> One single answer cannot tell that two vertebrae look alike.</h3>
+              <p class="ours"><b>27.4<small>mm</small></b><em>atlas</em><i style="--v: 42"></i></p>
+              <p class="other"><b>32.7<small>mm</small></b><em>one answer</em><i style="--v: 50.1"></i></p>
+            </div>
+          </div>
         </section>
 
         <section class="part">
