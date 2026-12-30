@@ -127,7 +127,7 @@ def patient_mean(t: dict, key: str) -> float:
 
 
 def fmt_p(p: float) -> str:
-    return "$<$0.001" if p < 0.001 else f"{p:.3f}"
+    return "<0.001" if p < 0.001 else f"{p:.3f}"
 
 
 def main() -> None:
@@ -209,7 +209,7 @@ def main() -> None:
             cells = [f"${s * tv[c]:.{2 if key == 'time' else 1}f}$" if s * tv[c] < 0
                      else f"{s * tv[c]:.{2 if key == 'time' else 1}f}" for c in ("WM", "Atlas")]
         td = result["test"]["diff"].get(key)
-        dcell = "--" if td is None else (rf"${s * td['diff']:+.1f}$ [${s * td['lo']:+.1f}$, ${s * td['hi']:+.1f}$], {fmt_p(td['p'])}")
+        dcell = "--" if td is None else (rf"${s * td['diff']:+.1f}$ [${s * td['lo']:+.1f}$, ${s * td['hi']:+.1f}$], {fmt_p(td['p']).replace('<', '$<$')}")
         tex.append(rf"{name}{mark} ({unit_tex}) {arrow[direction]} & {cells[0]} & {cells[1]} & {dcell} \\")
     tex += [r"\bottomrule", r"\end{tabularx}", r"\par\smallskip",
             r"\begin{minipage}{\columnwidth}\footnotesize",

@@ -2,9 +2,9 @@
 
 ## Summary table
 
-**Table X. Action-conditioning validity on unseen validation patients.** Each
-counterfactual fan contains the same anchor state, (K=8) candidate actions, and the
-corresponding true successor for every action. Chance accuracy is (1/K=12.5\%$.
+**Action-conditioning validity on unseen validation patients.** Each
+counterfactual fan contains the same anchor state, $`K=8`$ candidate actions, and the
+corresponding true successor for every action. Chance accuracy is $`1/K`$ = 12.5 %.
 `Centered` removes the mean shared by the eight predictions and, separately, the mean
 shared by the eight targets before nearest-successor matching. `Spread` is the mean
 pairwise distance among predicted successors divided by that among true successors.
@@ -15,9 +15,9 @@ pairwise distance among predicted successors divided by that among true successo
 | DINOv2 ViT-S/14 | DINO-WM | 42 | 7,980 | 14.5 | **22.3** | +9.8 | 17.8 |
 | Chance | — | — | — | 12.5 | 12.5 | 0.0 | — |
 
-**Result.** Both predictors exceed the (12.5\%$ chance level in centered matching,
+**Result.** Both predictors exceed the chance level of 12.5 % in centered matching,
 showing that both use the commanded action on unseen patients. Their predicted successor
-sets nevertheless span only (11.6\%$ and (17.8\%$ of the true successor variation,
+sets nevertheless span only 11.6 % and 17.8 % of the true successor variation,
 respectively, indicating substantial underestimation of action-induced change. This is a
 model-validity check rather than a navigation result; goal information and the Atlas are
 not used.
@@ -25,9 +25,9 @@ not used.
 ## Method
 
 We evaluated action conditioning using counterfactual branch fans from 42 held-out
-validation patients. A fan consists of a common anchor state (z_t), (K=8) candidate
-actions $\{a_k\}_{k=1}^{K}$, and their independently rendered true successors
-$\{z_{t+1}^k\}_{k=1}^{K}$. For every candidate, the predictor produced
+validation patients. A fan consists of a common anchor state $`z_t`$, $`K=8`$ candidate
+actions $`\{a_k\}_{k=1}^{K}`$, and their independently rendered true successors
+$`\{z_{t+1}^k\}_{k=1}^{K}`$. For every candidate, the predictor produced
 
 $$
 \hat z_{t+1}^k=P(z_t,a_k).
@@ -51,7 +51,7 @@ $$
 
 This nearest-successor decision is made independently for each prediction; it is not a
 Hungarian one-to-one assignment. A predictor that ignores the action emits identical
-predictions for all candidates and obtains (1/K=12.5\%$ accuracy by construction.
+predictions for all candidates and obtains an accuracy of $`1/K`$ = 12.5 % by construction.
 
 Because absolute prediction error on an unseen patient's appearance can dominate the
 smaller action-dependent displacement, we additionally report centered accuracy. Within
