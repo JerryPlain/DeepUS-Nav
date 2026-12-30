@@ -7,8 +7,7 @@ the probe that took it, go through the frozen V-JEPA 2 encoder and the metric he
 90,800-row bank. Bottom, the loop the controller runs at every step on an unseen patient:
 encode the current frame, retrieve its 32 nearest atlas rows as weighted position hypotheses,
 move every hypothesis by each candidate action's displacement, and take the action with the
-least expected distance to the population L4 target. Drawn after the paper's overview figure;
-style: ``style/readme.py``.
+least expected distance to the population L4 target. Style: ``style/readme.py``.
 """
 from __future__ import annotations
 

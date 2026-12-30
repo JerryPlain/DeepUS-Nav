@@ -16,9 +16,9 @@ the wrong thing to read out of this representation" is out of explanations.
 pretraining on slices of aligned 3D volumes, then *unsupervised* adaptation by cycle
 consistency, so it is not a purely supervised method and must not be cited as one; arXiv:2412.07741
 for putting probe location into a
-contrastive objective for ultrasound retrieval. Both losses are contrastive; the one used
-here regresses the distance itself, which has no temperature and no positive/negative
-threshold to pick, and leaves the embedding in millimetres.
+contrastive objective for ultrasound retrieval. The loss used here regresses the distance
+between two frames, which has no temperature and no positive/negative threshold to pick,
+and leaves the embedding in millimetres.
 
 The head and its bank are built by `scripts/train/train_metric_head.py` and travel in one
 file: an embedding is defined only against the bank it is matched to, so pairing a head

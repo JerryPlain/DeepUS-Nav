@@ -16,8 +16,9 @@ python scripts/report/plot_atlas.py       --out docs/assets/atlas
 python scripts/report/plot_system.py      --out docs/assets/system
 ```
 
-The README figures are set in Source Serif 4, vendored in `style/fonts` with its licence
-(`style/readme.py`); the paper's figures keep `style/style.py`.
+The figures come in two styles. The plots of the README use `style/readme.py` and are set in Source
+Serif 4, which lies in `style/fonts` with its licence. The overview figure and the figures of the
+documentation use `style/style.py`.
 
 ## 2 · A closed-loop run (GPU)
 
@@ -49,7 +50,7 @@ python scripts/report/record_episode.py --record-dir results/episodes --only s09
 
 The recording also keeps the atlas's 32 hypotheses and their weights at every step.
 
-The cost maps (the README's *Why appearance is not enough*) render a grid of probe positions over the
+The cost maps (the README's *Image similarity and distance to L4*) render a grid of probe positions over the
 same patient's back and score each frame with both controllers' costs; every finished row is kept
 in the cache, so a stopped run resumes (about 900 frames: minutes on a GPU, about an hour on CPU):
 

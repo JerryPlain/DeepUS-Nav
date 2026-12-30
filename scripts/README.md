@@ -12,7 +12,6 @@ says "what stage is this" rather than "is this still alive".
 | [`experiments/`](experiments) | **One script, one question.** Each produces one cell of `results/runs/` | Individually -- see [`experiments/README.md`](experiments/README.md) |
 | [`renderer/`](renderer) | Renderer parity, benchmark and observation quality | Finished (Version 1); kept for reproduction |
 | [`report/`](report) | Tables and figures, generated *from* result files rather than transcribed | After the experiments they read |
-| [`release/`](release) | Staging and uploading the dataset to Hugging Face | On a release |
 | [`slurm/`](slurm) | Job wrappers. `probe.sbatch` resolves a script by name, so `sbatch scripts/slurm/probe.sbatch rank_actions -- ...` keeps working wherever the file sits | |
 
 ## There is no "run everything" script

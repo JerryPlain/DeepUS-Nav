@@ -2,8 +2,8 @@
 
 Text is Source Serif 4, vendored in ``style/fonts`` under the SIL Open Font License
 (``style/fonts/OFL.txt``), so no font has to be installed. Figures are 8.4 in wide and saved
-at 220 dpi, about 2.2x the ~830 px README column, as PNG (shown) and PDF. Paper figures keep
-``style.style`` and its Computer Modern.
+at 220 dpi, about 2.2x the ~830 px README column, as PNG (shown) and PDF. The overview figure
+and the figures of the documentation use ``style.style`` and its Computer Modern.
 
     from style.readme import C, W, apply, save
     apply()
@@ -11,7 +11,7 @@ at 220 dpi, about 2.2x the ~830 px README column, as PNG (shown) and PDF. Paper 
     save(fig, "docs/assets/results")          # -> results.png + results.pdf
 
 The diagram helpers (``canvas``, ``panel``, ``box``, ``arrow``, ``note``) draw on a 100-wide
-canvas in the visual language of the paper's overview figure: a pastel panel per part with a
+canvas in the visual language of the overview figure: a pastel panel per part with a
 coloured title, white boxes with coloured borders.
 """
 from __future__ import annotations

@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>DeepUS-Nav: Anatomy-Guided Robotic Ultrasound Navigation for Unseen Patients</title>
-    <meta name="description" content="A robot steers an ultrasound probe to the L4 vertebra of a patient it has never seen. Replay it in 3-D." />
+    <meta name="description" content="A robot arm moves an ultrasound probe to the L4 vertebra of a patient it has never seen. To estimate where the probe is, it compares the live image with simulated images of other patients. Replay an episode in 3-D." />
     <meta property="og:title" content="DeepUS-Nav: Anatomy-Guided Robotic Ultrasound Navigation for Unseen Patients" />
-    <meta property="og:description" content="A robot steers an ultrasound probe to the L4 vertebra of a patient it has never seen. Replay it in 3-D." />
+    <meta property="og:description" content="A robot arm moves an ultrasound probe to the L4 vertebra of a patient it has never seen. To estimate where the probe is, it compares the live image with simulated images of other patients. Replay an episode in 3-D." />
     <meta property="og:image" content="https://jerryplain.github.io/assets/img/projects/deepus-nav.jpg" />
     <meta name="theme-color" content="#0e141c" />
     <link rel="icon" href="https://jerryplain.github.io/assets/img/sz-mark.svg" type="image/svg+xml" />
@@ -41,21 +41,21 @@
         <div class="hero">
           <div>
             <h1>DeepUS-Nav</h1>
-            <p class="hero__line">A robot that finds its way to L4 by ultrasound, on patients it has never seen.</p>
-            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch it explained <span>3:00</span></a>
+            <p class="hero__line">A robot arm moves an ultrasound probe to a chosen vertebra of a patient it has never seen.</p>
+            <a class="watch" href="#video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i>Watch the video <span>3:00</span></a>
           </div>
           <dl class="story">
             <div>
-              <dt>Why</dt>
-              <dd>Finding one vertebra by ultrasound takes a trained hand, because <b>neighbouring vertebrae look alike</b>. At the bedside, a robot has no scan of the patient to guide it.</dd>
+              <dt>Motivation</dt>
+              <dd>Finding one vertebra by ultrasound needs a trained operator, because <b>neighbouring vertebrae look alike</b>. A robot at the bedside also has no scan of the patient to guide it.</dd>
             </div>
             <div>
-              <dt>Goal</dt>
-              <dd>Let a robot reach L4 from the live image and its own motion alone, and find out what it should learn to predict: <b>what the probe will see, or where it is</b>.</dd>
+              <dt>Idea</dt>
+              <dd>The live image is compared with simulated images of other patients. Their positions on the spine are known, so this <b>Representative Atlas</b> shows where the probe is.</dd>
             </div>
             <div>
-              <dt>Outcome</dt>
-              <dd><b>Knowing where it is wins.</b> The atlas ends on the right vertebra twice as often as a world model, and it ran on a real robot unchanged.</dd>
+              <dt>Result</dt>
+              <dd>In simulation, the probe ends on the right vertebra <b>twice as often</b> as with a world model, which predicts the next image. Both also ran on a real robot without retraining, but neither finds L4 there yet.</dd>
             </div>
           </dl>
         </div>
@@ -69,8 +69,8 @@
             <div class="eye ours">
               <canvas id="frame-atlas" width="300" height="400"></canvas>
               <div>
-                <h3>Atlas</h3>
-                <p class="eye__what">predicts the place</p>
+                <h3>Representative Atlas</h3>
+                <p class="eye__what">estimates the position</p>
                 <p class="eye__mm"><b id="mm-atlas">68</b> mm</p>
                 <p class="eye__to" id="to-atlas">from L4</p>
               </div>
@@ -79,7 +79,7 @@
               <canvas id="frame-wm" width="300" height="400"></canvas>
               <div>
                 <h3>World model</h3>
-                <p class="eye__what">predicts the view</p>
+                <p class="eye__what">predicts the image after a move</p>
                 <p class="eye__mm"><b id="mm-wm">68</b> mm</p>
                 <p class="eye__to" id="to-wm">from L4</p>
               </div>
@@ -93,19 +93,19 @@
             <div class="time__arm">
               <span>The arm follows</span>
               <div class="seg" id="arm">
-                <button type="button" data-arm="atlas" class="is-on">Atlas</button><button type="button" data-arm="wm">World model</button>
+                <button type="button" data-arm="atlas" class="is-on">Representative Atlas</button><button type="button" data-arm="wm">World model</button>
               </div>
             </div>
           </div>
         </div>
         <p class="fine">
-          One recorded test episode in simulation: both methods start from the same pose, with the same image encoder and the same planner. Drag
-          along the curve to move through it. The arm is drawn around the recorded probe.
+          This is one recorded test episode in simulation. Both methods start from the same pose and use the same image encoder and the same
+          planner. The curve shows their distances to L4, and dragging along it moves through the episode. The arm is drawn around the recorded probe.
         </p>
 
         <section class="part" id="video">
-          <h2>The project, explained</h2>
-          <p class="part__line">What the problem is, how it is solved, and what comes out of it. With a voice, and with captions.</p>
+          <h2>Video</h2>
+          <p class="part__line">The video explains the problem, the method and the results. It has a voice and captions.</p>
           <div class="told">
             <video controls playsinline preload="none" width="1920" height="1080" poster="assets/explained.jpg?v=e9befbc6" src="assets/explained.mp4?v=e9befbc6"></video>
             <button type="button" aria-label="Play the video"><i><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 1.6v12.8L14 8z" /></svg></i></button>
@@ -113,8 +113,8 @@
         </section>
 
         <section class="part" id="how">
-          <h2>How the atlas works</h2>
-          <p class="part__line">At every step, the live image is looked up among images whose place on the spine is known. That gives 32 guesses of where the probe is, and the robot makes the move that brings them closest to L4.</p>
+          <h2>How the Representative Atlas works</h2>
+          <p class="part__line">At every step, the live image is compared with images whose position on the spine is known. The 32 most similar ones give 32 guesses of where the probe is, and the robot makes the move that brings these guesses closest to L4.</p>
           <ol class="chain">
             <li>
               <span><img src="assets/how-live.webp" width="480" height="480" loading="lazy" alt="The live ultrasound image, with black sides that make it square." /></span>
@@ -124,116 +124,118 @@
             <li>
               <span><img src="assets/how-patches.webp" width="480" height="480" loading="lazy" alt="The same image as 16 by 16 coloured patches. Similar colours stand for similar features." /></span>
               <h3>V-JEPA 2</h3>
-              <p>Pixel by pixel, two scans of the same place differ: speckle, brightness, another body. An image encoder describes what is in each of 16&nbsp;&times;&nbsp;16 patches instead. It is frozen: used as it is.</p>
+              <p>Two scans of the same position differ in almost every pixel, because speckle, brightness and body are different. This image encoder describes what is in each of 16&nbsp;&times;&nbsp;16 patches instead. It is frozen, so it is used as published.</p>
             </li>
             <li>
               <span><img src="assets/how-grid.webp" width="480" height="480" loading="lazy" alt="The 16 by 16 patches, averaged to 4 by 4." /></span>
               <h3>4 &times; 4 grid</h3>
-              <p>Neighbouring patches are averaged. That removes the speckle, but keeps where the bone is.</p>
+              <p>Neighbouring patches are averaged. This removes the speckle and keeps where in the image the bone is.</p>
             </li>
             <li>
               <span><img src="assets/how-head.webp" width="480" height="480" loading="lazy" alt="The 32 numbers of the live image." /></span>
               <h3>Metric head</h3>
-              <p>The encoder knows what an image looks like, not where it was taken. So a small network turns the grid, 16,384 values, into 32 numbers that do.</p>
+              <p>The encoder describes how an image looks, but this does not tell where it was taken. A small network therefore turns the 16,384 values of the grid into 32 numbers that stand for the position.</p>
             </li>
           </ol>
           <div class="how">
             <article>
-              <img src="assets/how-pair.webp" width="900" height="712" loading="lazy" alt="Two training images of two patients. Their 32 numbers are 72 apart, and their places on the spine are 71 millimetres apart." />
+              <img src="assets/how-pair.webp" width="900" height="712" loading="lazy" alt="Two training images of two patients. Their 32 numbers are 72 apart, and their positions on the spine are 71 millimetres apart." />
               <div>
-                <h3>The metric head learns distances</h3>
-                <p>It is trained on pairs of images whose places on the spine are known. The <b style="--c: var(--ours)">distance between their 32 numbers</b> has to equal the <b>distance between the places</b>, in millimetres.</p>
-                <p>So images get similar numbers because they were taken at the same place, not because they look alike.</p>
+                <h3>Training the metric head</h3>
+                <p>The metric head is trained on pairs of images whose positions on the spine are known. The <b style="--c: var(--ours)">distance between their 32 numbers</b> has to equal the <b>distance between their positions</b> in millimetres.</p>
+                <p>Images from the same position therefore get similar numbers, even if they come from different patients and look different.</p>
                 <img class="eq" src="assets/eq-metric.svg" width="395" height="41" alt="The norm of g of x i minus g of x j equals the norm of u i minus u j, scaled by s." />
-                <p class="signs"><i>x</i> is an image, <i>g</i>(<i>x</i>) its 32 numbers, <i>u</i> its place, and <i>s</i> the scale to millimetres.</p>
+                <p class="signs"><i>x</i> is an image, <i>g</i>(<i>x</i>) its 32 numbers, <i>u</i> its position, and <i>s</i> the scale to millimetres.</p>
               </div>
             </article>
             <article>
-              <img src="assets/how-atlas.webp" width="900" height="490" loading="lazy" alt="The spine with thousands of small dots, the places of atlas images. The 32 nearest to the live image lie together, next to the real place of the probe." />
+              <img src="assets/how-atlas.webp" width="900" height="490" loading="lazy" alt="The spine with thousands of small dots, which are the positions of the stored images. The 32 nearest to the live image lie together, next to the true position of the probe." />
               <div>
-                <h3>The atlas: images with their places</h3>
-                <p>The atlas holds <b>90,800 images from 227 patients</b>. Each is stored as its 32 numbers and its place on one common, &ldquo;canonical&rdquo; spine: L5 to L1 of every patient, straightened and brought to the same length.</p>
-                <p>The 32 images nearest to the live one are <b style="--c: var(--ours)">32 guesses</b> of where the probe is. They are not averaged: in doubt between L3 and L5, one single answer would be L4, confident and wrong.</p>
-                <p>On the 83 test patients, the look-up is off by 27 mm in the median. A network that names the place directly is off by 33 mm.</p>
+                <h3>Looking up the live image</h3>
+                <p>The Representative Atlas contains <b>90,800 images from 227 patients</b>. Each is stored as its 32 numbers and its position on one common, &ldquo;canonical&rdquo; spine. For this, the part from L5 to L1 was straightened in every patient and brought to the same length.</p>
+                <p>The 32 images nearest to the live one give <b style="--c: var(--ours)">32 guesses</b> of where the probe is. They are not averaged, because some of them can come from L3 and others from L5. Their average would then be L4, which is wrong.</p>
+                <p>On the 83 test patients, the median error of the look-up is 27 mm. A network that predicts the position directly has a median error of 33 mm.</p>
               </div>
             </article>
             <article>
               <img src="assets/how-move.webp" width="900" height="672" loading="lazy" alt="Top: 300 possible moves, the best 30 in blue, and an arrow to the move that is made. Bottom: the 32 guesses on the spine, each with a line to L4." />
               <div>
-                <h3>The next move</h3>
-                <p><b style="--c: var(--sky)">Odometry</b>, the robot&rsquo;s own motion, tells where a move would shift all the guesses. The cost of the move is their <b>expected distance</b> to <b style="--c: var(--gold)">L4</b>.</p>
-                <p>The <b>cross-entropy method (CEM)</b> draws 300 moves, keeps the best 30 and draws again around them, for ten rounds. The robot makes the move, takes a new image, and starts again.</p>
+                <h3>Choosing the next move</h3>
+                <p>The robot measures its own motion (<b style="--c: var(--sky)">odometry</b>), so it can calculate how a move would shift all the guesses. The cost of the move is their <b>expected distance</b> to <b style="--c: var(--gold)">L4</b> afterwards.</p>
+                <p>To find a move with a low cost, the <b>cross-entropy method (CEM)</b> draws 300 moves, keeps the best 30 and draws new ones around them. After ten rounds, the robot makes the resulting move, takes a new image and starts again.</p>
                 <img class="eq" src="assets/eq-cost.svg" width="462" height="86" alt="The cost C of a move a is the sum over all 32 guesses j of the weight w j times the distance between L4, mu, and the guess u j shifted by A delta x of a, scaled by s." />
-                <p class="signs"><i>w</i> is the weight of a guess, larger if its image is nearer, <i>u</i> the guess, <i>A</i>&thinsp;&Delta;<i>x</i>(<i>a</i>) its shift by the move <i>a</i>, <i>&mu;</i> the place of L4, and <i>s</i> again the scale to millimetres.</p>
+                <p class="signs"><i>w</i> is the weight of a guess, which is larger if its image is nearer, <i>u</i> the guess, <i>A</i>&thinsp;&Delta;<i>x</i>(<i>a</i>) its shift by the move <i>a</i>, <i>&mu;</i> the position of L4, and <i>s</i> again the scale to millimetres.</p>
               </div>
             </article>
           </div>
-          <p class="fine">Live image, guesses and moves are from one step of the recorded episode at the top of this page. The small dots show a sample of the atlas. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/architecture.md">The method in detail</a></p>
+          <p class="fine">The live image, the guesses and the moves come from one step of the recorded episode at the top of this page. The small dots show a sample of the stored images. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/architecture.md">The method in detail</a></p>
         </section>
 
         <section class="part">
-          <h2>Why these steps</h2>
-          <p class="part__line">How far off is the place that the robot finds from one image? The median over 71,712 images of 83 patients it had never seen. Lower is better.</p>
+          <h2>What each part contributes</h2>
+          <p class="part__line">For this test, the position of the probe was estimated from a single image. The numbers are median distances to the true position over 71,712 images of the 83 test patients, so lower is better.</p>
           <div class="duels why">
             <div class="duel">
-              <h3><b>Why V-JEPA 2?</b> It compares what is in an image, not its speckle and brightness.</h3>
+              <h3>V-JEPA 2 describes what is in an image, so that speckle and brightness matter less.</h3>
               <p class="ours"><b>37.6<small>mm</small></b><em>V-JEPA 2</em><i style="--v: 57.6"></i></p>
               <p class="other"><b>65.3<small>mm</small></b><em>by chance</em><i style="--v: 100"></i></p>
             </div>
             <div class="duel">
-              <h3><b>Why a metric head?</b> V-JEPA 2 knows what an image looks like, not where it was taken.</h3>
-              <p class="ours"><b>27.4<small>mm</small></b><em>with it</em><i style="--v: 42"></i></p>
+              <h3>V-JEPA 2 describes how an image looks. The metric head adds where it was taken.</h3>
+              <p class="ours"><b>27.4<small>mm</small></b><em>with metric head</em><i style="--v: 42"></i></p>
               <p class="other"><b>37.6<small>mm</small></b><em>without</em><i style="--v: 57.6"></i></p>
             </div>
             <div class="duel">
-              <h3><b>Why look it up?</b> One single answer cannot tell that two vertebrae look alike.</h3>
-              <p class="ours"><b>27.4<small>mm</small></b><em>atlas</em><i style="--v: 42"></i></p>
-              <p class="other"><b>32.7<small>mm</small></b><em>one answer</em><i style="--v: 50.1"></i></p>
+              <h3>The look-up returns known positions. A network that predicts one can average L3 and L5.</h3>
+              <p class="ours"><b>27.4<small>mm</small></b><em>look-up</em><i style="--v: 42"></i></p>
+              <p class="other"><b>32.7<small>mm</small></b><em>direct prediction</em><i style="--v: 50.1"></i></p>
             </div>
           </div>
         </section>
 
         <section class="part">
-          <h2>Tested on 83 patients it had never seen</h2>
+          <h2>Results in simulation</h2>
+          <p class="part__line">Both methods were tested on 83 patients that they had never seen, with three episodes per patient and the same starting positions. The world model uses the same encoder and planner, but it predicts the next image and compares it with images of L4.</p>
           <div class="duels">
             <div class="duel">
               <h3>Ends on the right vertebra <span>(higher is better)</span></h3>
-              <p class="ours"><b>62.7<small>%</small></b><em>atlas</em><i style="--v: 62.7"></i></p>
+              <p class="ours"><b>62.7<small>%</small></b><em>Representative Atlas</em><i style="--v: 62.7"></i></p>
               <p class="other"><b>30.9<small>%</small></b><em>world model</em><i style="--v: 30.9"></i></p>
             </div>
             <div class="duel">
               <h3>Final distance to L4 <span>(lower is better)</span></h3>
-              <p class="ours"><b>37.5<small>mm</small></b><em>atlas</em><i style="--v: 62.5"></i></p>
+              <p class="ours"><b>37.5<small>mm</small></b><em>Representative Atlas</em><i style="--v: 62.5"></i></p>
               <p class="other"><b>49.5<small>mm</small></b><em>world model</em><i style="--v: 82.5"></i></p>
             </div>
             <div class="duel">
               <h3>Time to plan one step <span>(lower is better)</span></h3>
-              <p class="ours"><b>1.45<small>s</small></b><em>atlas</em><i style="--v: 18.1"></i></p>
+              <p class="ours"><b>1.45<small>s</small></b><em>Representative Atlas</em><i style="--v: 18.1"></i></p>
               <p class="other"><b>6.72<small>s</small></b><em>world model</em><i style="--v: 84"></i></p>
             </div>
           </div>
+          <p class="fine">With random moves, the probe ends on the right vertebra in 28.1&nbsp;% of the episodes. The final distance also contains the error to the side, which neither method corrects.</p>
         </section>
 
         <section class="part">
-          <h2>Then on a real robot, with nothing retrained</h2>
-          <p class="part__line">Both were trained on simulated ultrasound only. Left in each clip: the arm. Right: the live image it steers by.</p>
+          <h2>Test on a real robot</h2>
+          <p class="part__line">Both methods were trained on simulated ultrasound only, and nothing was retrained for the robot. Each clip shows the arm on the left and the live image that guides it on the right.</p>
           <div class="pair">
             <figure class="ours">
               <video src="assets/real_atlas.mp4" data-loop loop muted playsinline preload="metadata"></video>
-              <figcaption><b>Atlas.</b> Moved from 70 mm before L4 to 23 mm beyond it, without stopping there.</figcaption>
+              <figcaption>With the <b>Representative Atlas</b>, the probe moved from 70 mm before L4 to 23 mm beyond it, without stopping at L4.</figcaption>
             </figure>
             <figure class="other">
               <video src="assets/real_wm.mp4" data-loop loop muted playsinline preload="metadata"></video>
-              <figcaption><b>World model.</b> Moved the wrong way, from 95 mm to 178 mm.</figcaption>
+              <figcaption>With the <b>world model</b>, the probe moved the wrong way, from 95 mm to 178 mm away from L4.</figcaption>
             </figure>
           </div>
-          <p class="fine">One run each on a lumbar phantom, shown at 10&times; speed. Neither finds L4 there yet; both have only seen simulated images. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/deployment.md">How the robot was set up</a></p>
+          <p class="fine">There was one run with each method on a phantom of the lumbar spine, shown at 10&times; speed. The world model compared only eight moves, one step ahead, because its full plan is too slow for the robot's computer. Neither method finds L4 there yet, and both have only seen simulated images. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/deployment.md">How the robot was set up</a></p>
         </section>
 
         <section class="part blog" id="blog">
           <div>
-            <h2>Behind the project</h2>
-            <p class="part__line">Curious about the implementation details, the dead ends, and my thoughts on where this goes next? I am writing them up on my blog.</p>
+            <h2>Blog post</h2>
+            <p class="part__line">I am writing a blog post about the implementation, the attempts that did not work, and possible next steps.</p>
           </div>
           <a class="blog__go" href="https://jerryplain.github.io/blog/">
             <span>Visit my blog<svg viewBox="0 0 16 16" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 8h9M8.5 4.5 12 8l-3.5 3.5" /></svg></span>

@@ -254,13 +254,12 @@ class MetricHead(nn.Module):
     the reason `CoordinateHead` is: a difference between the two rows should be the
     read-out mechanism and not capacity.
 
-    **Provenance.** AdLocUI (MICCAI 2022, arXiv:2209.05477) localises 2D slices into a 3D
-    volume by embedding-space matching; arXiv:2412.07741 puts probe location into a
-    contrastive objective for ultrasound retrieval. Neither loss is
-    reused verbatim -- theirs are contrastive, with a temperature and a positive/negative
-    split to choose. The objective here regresses the *distance itself*, which has no such
-    knobs and makes the embedding's units the millimetres the rest of the comparison is
-    already in.
+    **Provenance.** AdLocUI (MICCAI 2022, arXiv:2209.05477) trains a network to predict where
+    a 2D slice lies in a 3D atlas; arXiv:2412.07741 puts probe location into a contrastive
+    objective for ultrasound retrieval, with a temperature and a positive/negative split to
+    choose. Neither loss is reused. The objective here regresses the *distance* between two
+    frames, which has no such knobs and makes the embedding's units the millimetres the rest
+    of the comparison is already in.
     """
 
     def __init__(self, in_dim: int, hidden: int = 512, embed_dim: int = 32):

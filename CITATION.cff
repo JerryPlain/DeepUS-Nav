@@ -8,7 +8,7 @@ authors:
 repository-code: "https://github.com/JerryPlain/DeepUS-Nav"
 license: MIT
 date-released: 2026-12-08
-abstract: "DeepUS-Nav steers a robotic ultrasound probe to the imaging plane through the L4 vertebra of a patient it has never seen, from B-mode frames and odometry alone. It compares a representative atlas, which places each view in a canonical spine frame by metric retrieval, with latent world models that imagine the next view, on 83 unseen CT-based patients in simulation and on a Franka FR3 over a lumbar phantom."
+abstract: "DeepUS-Nav moves a robotic ultrasound probe to the lumbar vertebra L4 of a patient that the robot has never seen, using only the ultrasound images and the robot's own motion. It compares a Representative Atlas, which estimates the position of the probe from similar images of other patients, with latent world models, which predict the next image. Both are tested on 83 new patients in a simulation based on CT scans, and in single runs on a Franka FR3 over a phantom of the lumbar spine."
 keywords:
   - "robotic ultrasound"
   - "ultrasound navigation"

@@ -70,8 +70,10 @@ coordinates and an in-plane angle, the parameterisation of [SonoGym](https://git
 At that pose the CT and labels are resliced on a **linear array** of 150 lines × 200 samples at
 0.5 mm (75 mm wide, 100 mm deep), and SonoGym's model-based renderer, vendored in
 `src/deepusnav/us/_sonogym_conv.py`, turns the slice into a B-mode frame. Frequency, time-gain
-compensation, point-spread function, speckle and gain are randomised per frame. The goal of
-every episode is the transverse plane ($`\alpha = \pi`$) that cuts the patient's L4.
+compensation, point-spread function, noise level and gain are drawn at random once per episode and
+then stay fixed, so that the images of one episode look like images of one scanner. Only the speckle
+is new in every frame. The goal of every episode is the transverse plane ($`\alpha = \pi`$) that
+cuts the patient's L4.
 
 ## 3 · Transitions
 

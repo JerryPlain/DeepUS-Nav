@@ -22,11 +22,11 @@ per-patient: the target has to be one global metric, and a distance whose units 
 whichever patient a pair happens to straddle is not one -- it would not even satisfy the
 triangle inequality, so no embedding could realise it.
 
-**Provenance.** AdLocUI (MICCAI 2022, arXiv:2209.05477) and contrastive ultrasound
-retrieval with probe location (arXiv:2412.07741) both localise ultrasound by embedding-space matching, and both use a
-contrastive loss. This one regresses the distance itself instead, which has no temperature
-and no positive/negative threshold to choose, and leaves the embedding in the millimetres
-the rest of this comparison already reports.
+**Provenance.** AdLocUI (MICCAI 2022, arXiv:2209.05477) trains a network to predict where a
+2D slice lies in a 3D atlas. Retrieval for neck ultrasound (arXiv:2412.07741) puts the probe
+location into a contrastive loss. This one regresses the distance between two frames, which
+has no temperature and no positive/negative threshold to choose, and leaves the embedding in
+the millimetres the rest of this comparison already reports.
 
 **The held-out check ships with the artefact.** A tenth of the pool's *patients* are kept
 out of both the training pairs and the bank, and the retrieval error reported at the end is

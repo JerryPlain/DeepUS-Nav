@@ -34,12 +34,12 @@ the *same* bank rows, so a difference between rows is the read-out and nothing e
                    the number above it is not coming from the pairing of appearance with
                    position.
 
-**Provenance.** Localising a 2D ultrasound frame by matching into an embedding built from
-3D-aligned data is AdLocUI -- "Adaptive 3D Localization of 2D Freehand Ultrasound Brain
-Images", MICCAI 2022, arXiv:2209.05477 -- and, with the probe's own location in the
-objective, "Image Retrieval with Intra-Sweep Representation Learning for Neck Ultrasound
-Scanning Guidance", arXiv:2412.07741, 2024. The metric head differs from both
-in regressing the distance itself rather than a contrastive loss (see its module). The
+**Provenance.** Localising a 2D ultrasound frame in a 3D atlas with a network trained on
+aligned volumes is AdLocUI -- "Adaptive 3D Localization of 2D Freehand Ultrasound Brain
+Images", MICCAI 2022, arXiv:2209.05477. Retrieving frames in an embedding trained with the
+probe's own location is "Image Retrieval with Intra-Sweep Representation Learning for Neck
+Ultrasound Scanning Guidance", arXiv:2412.07741, 2024, with a contrastive loss. The metric
+head differs from both in regressing the distance between two frames (see its module). The
 statistics and their sources are in `deepusnav.atlas.localisation`.
 
 **The gate this feeds** (the task ladder in `docs/atlas_note.md`): the shipped rule's

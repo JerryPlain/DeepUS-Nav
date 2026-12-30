@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "deepusnav"
 version = "0.1.0"
-description = "Anatomy-guided robotic ultrasound navigation for unseen patients: a representative atlas versus latent world models, in CT-based simulation and on a real robot."
+description = "A robot moves an ultrasound probe to the lumbar vertebra L4 of patients it has never seen. We compare a Representative Atlas, which estimates the position of the probe, with latent world models. With public datasets and a test on a Franka FR3."
 readme = "README.md"
 license = {text = "MIT"}
 authors = [{name = "Shijie Zhou"}]
