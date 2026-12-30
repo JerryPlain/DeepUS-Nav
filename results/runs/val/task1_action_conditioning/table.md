@@ -95,8 +95,8 @@ recorded — follows *Overcoming Statistical Bias in Action-Controllable World M
 states".
 
 The **metric is ours**, and the reason is the action space. Theirs is three discrete choices
-(left, right, forward), so their measures compare an action against its inverse (ARC$_{inv}$)
-and against a reference (ARC$_{ref}$), and penalise motion under a zero action (Drift
+(left, right, forward), so their measures compare an action against its inverse (ARC<sub>inv</sub>)
+and against a reference (ARC<sub>ref</sub>), and penalise motion under a zero action (Drift
 Energy). With eight continuous candidates the question that has an answer is instead *which*
 successor each prediction belongs to, so we report K-way identification. `Pred./true spread`
 is the closest analogue to their Drift Energy, from the other side: theirs asks whether a
