@@ -61,7 +61,7 @@ the probe stayed between 112 mm and 191 mm out and never came near L4, so it mea
 cost far away and says nothing about whether there is a basin at L4 itself.
 
 Both routes stand on the same simulated training data and see the same real pictures, and
-neither finds L4 on them: the atlas run passes it, and its estimate does not follow the probe
+neither stops at L4 on them: the atlas run passes it, and its estimate does not follow the probe
 either (`../atlas/README.md`). What is particular to this route is the shape of its cost. A U
 along the spine rewards moving far, whichever way.
 

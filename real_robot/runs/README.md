@@ -19,9 +19,9 @@ scoring. **The model is the only thing that differs.**
 | hit@30 along the spine | yes | no |
 | steps | 60 (budget) | 47 (arm stopped following) |
 
-**Neither route finds L4 on the phantom.** The atlas run passes it: it crosses the level of L4
-without stopping and ends 23 mm beyond, and its own estimate of the distance does not follow the
-probe (`atlas/README.md` has the numbers). The world-model run moves away. Neither corrects the
+**The atlas run reaches the level of L4 but does not stop there.** It crosses it and ends 23 mm
+beyond, and its own estimate of the distance does not follow the probe (`atlas/README.md` has the
+numbers). The world-model run moves away from L4. Neither corrects the
 lateral offset, which is whatever the operator set by hand before arming, so the error in the
 plane stays large whatever happens along the spine.
 

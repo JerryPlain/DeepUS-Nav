@@ -55,7 +55,7 @@
             </div>
             <div>
               <dt>Result</dt>
-              <dd>In simulation, the probe ends on the right vertebra <b>twice as often</b> as with a world model, which predicts the next image. Both also ran on a real robot without retraining, but neither finds L4 there yet.</dd>
+              <dd>In simulation, the probe ends on the right vertebra <b>twice as often</b> as with a world model, which predicts the next image. Both also ran once on a real robot without retraining. With the atlas, the probe moved along the spine from 70&nbsp;mm before L4 to 23&nbsp;mm beyond it, and with the world model it moved the wrong way. Stopping at L4 is still open.</dd>
             </div>
           </dl>
         </div>
@@ -229,7 +229,7 @@
               <figcaption>With the <b>world model</b>, the probe moved the wrong way, from 95 mm to 178 mm away from L4.</figcaption>
             </figure>
           </div>
-          <p class="fine">There was one run with each method on a phantom of the lumbar spine, shown at 10&times; speed. The world model compared only eight moves, one step ahead, because its full plan is too slow for the robot's computer. Neither method finds L4 there yet, and both have only seen simulated images. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/deployment.md">How the robot was set up</a></p>
+          <p class="fine">There was one run with each method on a phantom of the lumbar spine, shown at 10&times; speed. The world model compared only eight moves, one step ahead, because its full plan is too slow for the robot's computer. The distances are measured along the spine. Both methods have only seen simulated images, and stopping at L4 on real ones is still open. <a href="https://github.com/JerryPlain/DeepUS-Nav/blob/main/docs/deployment.md">How the robot was set up</a></p>
         </section>
 
         <section class="part blog" id="blog">

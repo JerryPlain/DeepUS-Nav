@@ -25,7 +25,7 @@ The run starts on whatever lateral offset the operator set by hand -- here 61 mm
 it; `max_lateral_excursion_mm` holds the lateral component once the probe is 25 mm off the line
 it was armed on, which is the straight stretch in the figure.
 
-## It passed L4, it did not find it
+## It passed L4 but did not stop there
 
 The probe crossed the level of L4 after 57 s without stopping and spent the last 27 s swinging
 between 20 and 29 mm beyond it. Nothing in the csv says that the atlas knew where L4 was:

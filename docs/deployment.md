@@ -367,7 +367,7 @@ Read these as a demonstration, not a statistic:
 - **The world model used the one-step greedy planner.** A single CEM plan with horizon 5 took
   more than 15 minutes on the Jetson, and a 60-step run needs twelve of them.
 - **The atlas used a three-frame belief**; the headline simulated controller is single-frame.
-- **The atlas run passed L4, it did not find it.** It crossed the level of L4 after 57 s without
+- **The atlas run passed L4 but did not stop there.** It crossed the level of L4 after 57 s without
   stopping and ended swinging 20 to 29 mm beyond. Its own expected distance to L4 does not follow
   the true one, and after the crossing only 13 of 43 plans point back
   ([the run's README](../real_robot/runs/atlas/README.md)).

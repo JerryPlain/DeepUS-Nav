@@ -224,9 +224,10 @@ images. The world model compared only eight possible moves, one step ahead, beca
 | Start | 70.3 mm before L4 | 95.3 mm before L4 |
 | End | **22.9 mm beyond L4** | 178.0 mm before L4 |
 
-Neither controller finds L4 on the phantom yet, and both have only seen simulated images. The world model
-moves away from L4. The run with the Representative Atlas passes L4 without stopping, and its own estimate of
-the distance does not follow the probe ([what the log shows](real_robot/runs/atlas/README.md)).
+With the Representative Atlas, the probe moves along the spine towards L4 and passes it. With the world model,
+it moves away from L4. The Representative Atlas does not stop at L4 yet, and its own estimate of the distance
+does not follow the probe ([what the log shows](real_robot/runs/atlas/README.md)). Both controllers have only
+seen simulated images.
 
 Videos of the arm and the live image side by side (10×):
 [Representative Atlas](docs/assets/real_atlas.mp4) · [world model](docs/assets/real_wm.mp4)
