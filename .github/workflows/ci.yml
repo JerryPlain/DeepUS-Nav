@@ -38,7 +38,7 @@ jobs:
 
   real-robot-package:
     # The ROS 2 console, checked the way a reader without a robot can check it: the modules
-    # that need rclpy, OpenCV or the ament linters skip themselves (test/conftest.py).
+    # that need rclpy or the ament linters skip themselves (test/conftest.py).
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -52,7 +52,7 @@ jobs:
       - name: Install
         run: |
           python -m pip install --upgrade pip
-          pip install numpy pyyaml pytest
+          pip install numpy pyyaml pytest opencv-python-headless
 
       - name: Tests
         working-directory: real_robot/rus_wm

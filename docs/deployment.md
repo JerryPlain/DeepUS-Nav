@@ -226,10 +226,10 @@ The atlas was built on SonoGym's linear array: 150 × 200 pixels at 0.5 mm, 75 m
 transducer face along the top row. The scanner shows a convex sector instead. Its display is
 already scan-converted, so every pixel inside the sector is a Cartesian position in the tissue,
 and a 75 × 100 mm rectangle hanging from the centre of the face arc is what a linear array on
-that skin point would have imaged. `fan_fit.py` fits the sector on the live picture (largest
-bright blob, a line fit to each radial edge, the apex where they meet, face and far arcs as
-median radii) and pins the scale from the probe radius or the scanner depth. `FanRectifier`
-then remaps every frame with one `cv2.remap`:
+that skin point would have imaged. `fan_fit.py` fits the sector on the live picture: the centre and
+the face radius from the arc of the transducer's face, the far arc on the axis below it, the angle
+from the sides. The scanner's depth setting then gives the scale, and the probe's radius checks it.
+`FanRectifier` remaps every frame with one `cv2.remap`:
 
 ```math
 x = \Big(i - \tfrac{W}{2} + \tfrac12\Big)\,p,\qquad z = \Big(j + \tfrac12\Big)\,p,\qquad p = 0.5\ \mathrm{mm}
@@ -243,10 +243,20 @@ edges are not corrected.
 302 display pixels and, with the probe's 60 mm, a scale of 0.199 mm per pixel. On the scanner's own
 depth ticks, 10 cm are 609 pixels: 0.164 mm per pixel, with a face radius of 378 pixels. The window
 that the models got was therefore 62 × 83 mm instead of 75 × 100 mm and began 14 mm below the face.
-The likely cause: `fan_fit.py` reads the outline off one live picture, and over this phantom much of
-the sector is black, so the end of the echoes passes for the edge of the sector. Fitted again on
-three recorded pictures, the face radius comes out at 264, 348 and 381 pixels. Before a run, look
-at `overlay.png`: the top edge of the window has to lie on the face arc.
+
+The cause was one assumption: that the two sides of the sector cross at the centre of its arcs. This
+scanner steers its outer beams outwards, and the sides cross 73 pixels (12 mm) below that centre.
+Even on a sector that is lit completely, the old fit returns 310 pixels for the face; where one side
+of the probe stands off the phantom and stays dark, the crossing point moves further.
+
+**The fit now starts from the face arc**, the one edge that is bright in every picture, and does not
+use the crossing point at all. On single pictures from the same scanner, the first of each of 15
+sweeps and one per second of both runs, 199 in all, it returns 378 to 381 pixels every time; the old
+fit returned anything from 239 to 4,908. The far arc is often dark in a single picture, so `fan_fit.py`
+collects the brightest value of every pixel while the probe moves, and refuses a scale when the
+scanner's depth and the probe's radius contradict each other. In the 15 sweeps that happened twice,
+both times because the deepest part had never lit up. The defaults in the yaml are now the right
+ones for this crop at 10 cm. Neither run has been repeated with them.
 
 ### Model profiles
 
@@ -292,11 +302,11 @@ In order, from `real_robot/rus_wm/tools/`, with `ROS_DOMAIN_ID=15`:
    and reports whether it moves the picture laterally or along the spine; repeat for `+X`. Enter
    the result as `surface_lateral_mm` and `surface_cranio_caudal_mm` in
    `config/deepusnav_console.yaml`. On our rig: base +X lateral, +Y cranial, −Z into the body.
-3. **The fan.** Set the scanner depth to at least 10 cm, then
-   `python fan_fit.py --probe-radius-mm 60 --apply`. The console shows the rectified picture
-   beside the raw one. Check two things: in `recordings/fan_fit/overlay.png` the window starts on
-   the face arc, and the scale agrees with the scanner's depth ticks. If not, fit again on a
-   picture whose edges are bright.
+3. **The fan.** Set the scanner depth to at least 10 cm, run
+   `python fan_fit.py --depth-cm 10 --probe-radius-mm 60 --apply` and move the probe slowly for the
+   20 seconds it takes. The console then shows the rectified picture beside the raw one. In
+   `recordings/fan_fit/<time>/overlay.png` both arcs have to lie on the edges of the sector and the
+   window has to start on the face.
 4. **Tracking.** `python track_check.py` while jogging by hand: the belief must follow the probe
    before a closed-loop run is worth starting.
 5. **The target.** Hold the probe over L4 by hand and run `python mark_target.py --note "..."`;
@@ -385,7 +395,8 @@ What actually went wrong while the rig was brought up, and what fixed it:
 | console: `US: waiting`, black live image | no frames on `/frame_grabber/us_img` | the grabber's `video_index`, the crop in `screen_cap_config_convex.yaml`, the scanner not frozen |
 | `ModuleNotFoundError: No module named 'models'` in the inference node | an early version imported the model code from the wrong place | the node now imports `deepusnav` from `$DEEPUSNAV_ROOT/src` and refuses to start, saying so, if that checkout is missing; set `DEEPUSNAV_ROOT` |
 | status shows `RAW FAN` instead of `rectified NN%` | no fan fit for the current crop or depth | rerun `fan_fit.py --apply` after any change of crop or scanner depth |
-| the rectified picture starts below the probe's face | the fan was fitted on a picture whose edges are dark ([section 6](#from-a-convex-sector-to-the-atlass-window)) | fit again on a picture with bright edges and compare the scale with the scanner's depth ticks |
+| the rectified picture starts below the probe's face | the fan's numbers belong to another crop or scanner depth, or come from the fit before the correction ([section 6](#from-a-convex-sector-to-the-atlass-window)) | rerun `fan_fit.py --depth-cm <D> --probe-radius-mm 60 --apply` |
+| `fan_fit.py`: `part of the sector is still dark, or one of the two lengths is wrong` | the far arc has not lit up yet, or the depth setting on the scanner is another one | read the depth off `screen.png`, then fit again and move the probe more (`--seconds 40`) |
 
 ## 12 · Safety
 

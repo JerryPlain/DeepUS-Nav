@@ -19,10 +19,18 @@ to vertical and a bone surface reflects the way it does under a linear array.
 
 Everything here is geometry in pixels of *whatever frame the node receives*: the fan is
 fitted on that frame (:func:`fit_fan`), a scale in millimetres per pixel is pinned from
-either the probe's radius or the scanner's depth setting (:func:`mm_per_px_from`), and
-the window is resampled with one ``cv2.remap`` per frame (:class:`FanRectifier`).  Change
-the crop or the scanner's depth and the fit has to be redone; the numbers are not
-portable across either.
+lengths the operator knows (:func:`mm_per_px_from`), and the window is resampled with one
+``cv2.remap`` per frame (:class:`FanRectifier`).  Change the crop or the scanner's depth
+and the fit has to be redone; the numbers are not portable across either.
+
+One picture hardly ever shows the whole sector: where the tissue gives no echo it is as
+black as the screen around it.  The transducer's face is the exception, its arc is bright
+in every picture.  So the fan's centre and the face radius come from that arc alone.  The
+first version put the centre where the two sides cross.  This scanner steers its outer
+beams outwards, so they cross below the centre, and a dark side moves the point further:
+both recorded runs got a window that was too small and too deep (docs/deployment.md,
+section 6).  The far arc and the sides still have to light up once, so give the fit the
+brightest value that every pixel shows over some seconds (:func:`brightest`).
 """
 from __future__ import annotations
 
@@ -37,13 +45,15 @@ import numpy as np
 class FanGeometry:
     """Where the sector sits in the frame, in pixels of that frame.
 
-    ``apex`` is the virtual centre the face arc and the radial edges share; it usually
-    lies above the frame.  ``face_radius_px`` is the radius of the face arc (the skin
-    line), ``bottom_radius_px`` that of the far arc where the scanner stops drawing --
-    ``None`` when the frame cuts the fan off before it is visible.  ``half_fov_deg`` is
-    the half angle of the radial edges, as far as the frame lets it be measured: a crop
-    that clips the sides gives a lower bound, and a rectifier fed a lower bound masks
-    tissue it could have used but never invents any.
+    ``apex`` is the centre of the face arc; it usually lies above the frame.
+    ``face_radius_px`` is the radius of the face arc (the skin line), ``bottom_radius_px``
+    that of the far arc where the scanner stops drawing, measured on the axis -- ``None``
+    when the frame cuts the fan off before it is visible.  ``half_fov_deg`` is the widest
+    angle, seen from the apex, at which the frame shows tissue.  A scanner may steer its
+    outer beams outwards, and then the sides meet below the apex (73 px below it on the
+    rig): the angle grows with depth, and the widest one loses no tissue.  A crop that
+    clips the sides gives a lower bound, and a rectifier fed a lower bound masks tissue it
+    could have used but never invents any.
     """
 
     apex_x: float
@@ -111,133 +121,134 @@ def sector_mask(gray: np.ndarray, threshold: int = 6) -> np.ndarray:
     return (labels == largest).astype(np.uint8)
 
 
-def _radial_edge(points: np.ndarray, tolerance_px: float = 4.0,
-                 seed_fraction: float = 0.3) -> tuple[float, float, np.ndarray]:
-    """Fit ``x = a*y + b`` to the straight part of one side's boundary.
+def brightest(frames) -> np.ndarray:
+    """The brightest value that every pixel shows in ``frames``."""
+    out = None
+    for frame in frames:
+        out = frame.copy() if out is None else np.maximum(out, frame)
+    if out is None:
+        raise ValueError("no frames")
+    return out
 
-    A side's boundary is the radial edge from the face down to wherever the far arc
-    takes over, and from there it curves inward.  Fitting one line through all of it
-    tilts the edge toward the arc -- on a synthetic sector by enough to turn the field
-    of view negative, on the rig by enough to run the fitted edge through tissue.  So
-    the fit starts from the rows nearest the face, where the boundary can only be the
-    edge, and grows downward while the boundary stays on the line.
+
+def _face_arc(top: np.ndarray, tolerance_px: float = 1.5, trials: int = 3000,
+              min_columns: int = 40) -> tuple[float, float, float]:
+    """``(centre_x, centre_y, radius)`` of the arc that most columns lie on.
+
+    ``top`` holds the first bright pixel ``(x, y)`` of every column.  Many of them are not
+    on the arc: beside the face a column starts at the side of the sector, and a dark spot
+    under the skin moves its first bright pixel down.  So circles through three random
+    columns are tried, the one with the most columns on it wins (the draw is seeded, the
+    result is the same every time), and least squares over those columns gives the numbers.
+    A circle counts only with a fifth of its columns on either side of its centre: along
+    one straight side of the sector a very large circle would fit as well.
     """
-    pts = points[np.argsort(points[:, 1])]
-    n = len(pts)
-    # The topmost rows belong to the face arc's ends, where the side boundary curves;
-    # seed below them, then grow downward into the edge and upward into the arc, stopping
-    # each way where the boundary leaves the line.
-    lo, hi = int(n * 0.10), max(int(n * 0.10) + 10, int(n * (0.10 + seed_fraction)))
-    kept = pts[lo:hi]
-    a, b = np.polyfit(kept[:, 1], kept[:, 0], 1)
-    for order in (pts[hi:], pts[:lo][::-1]):
-        misses = 0
-        for x, y in order:
-            if abs(a * y + b - x) <= tolerance_px:
-                kept = np.vstack([kept, (x, y)])
-                misses = 0
-                if len(kept) % 25 == 0:
-                    a, b = np.polyfit(kept[:, 1], kept[:, 0], 1)
-            else:
-                misses += 1
-                if misses >= 15:
-                    break
-    a, b = np.polyfit(kept[:, 1], kept[:, 0], 1)
-    return float(a), float(b), kept
+    if len(top) < min_columns:
+        raise ValueError("cannot see the face arc")
+    rng = np.random.default_rng(0)
+    a, b, c = (top[rng.integers(0, len(top), trials)] for _ in range(3))
+    (bx, by), (cx, cy) = (b - a).T, (c - a).T
+    det = 2.0 * (bx * cy - by * cx)
+    ok = np.abs(det) > 1e-6
+    a, bx, by, cx, cy, det = a[ok], bx[ok], by[ok], cx[ok], cy[ok], det[ok]
+    bb, cc = bx ** 2 + by ** 2, cx ** 2 + cy ** 2
+    ux, uy = (cy * bb - by * cc) / det, (bx * cc - cx * bb) / det
+    x0, y0, radius = a[:, 0] + ux, a[:, 1] + uy, np.hypot(ux, uy)
+    ok = (radius > 50.0) & (radius < 5000.0) & (y0 < top[:, 1].min())
+    x0, y0, radius = x0[ok, None], y0[ok, None], radius[ok, None]
+    if len(x0) == 0:
+        raise ValueError("cannot see the face arc")
+    on = np.abs(np.hypot(top[:, 0] - x0, top[:, 1] - y0) - radius) <= tolerance_px
+    left, votes = (on & (top[:, 0] < x0)).sum(axis=1), on.sum(axis=1)
+    votes = np.where(np.minimum(left, votes - left) >= 0.2 * votes, votes, 0)
+    k = int(np.argmax(votes))
+    if votes[k] < min_columns:
+        raise ValueError("cannot see the face arc")
+    x, y, r = float(x0[k, 0]), float(y0[k, 0]), float(radius[k, 0])
+    for _ in range(5):
+        p = top[np.abs(np.hypot(top[:, 0] - x, top[:, 1] - y) - r) <= tolerance_px]
+        lhs = np.column_stack([2.0 * p, np.ones(len(p))])
+        (x, y, q), *_ = np.linalg.lstsq(lhs, (p ** 2).sum(axis=1), rcond=None)
+        r = math.sqrt(q + x * x + y * y)
+    return float(x), float(y), r
 
 
 def fit_fan(gray: np.ndarray, threshold: int = 6, min_run_px: int = 20) -> FanGeometry:
-    """Fit the sector in a frame: two radial edges meet at the apex, the face arc is
-    the top boundary, the far arc the bottom one where the frame shows it.
+    """Fit the sector: its centre and the face radius from the face arc, the far arc on the
+    axis below, and the widest angle at which either side shows tissue.
+
+    Centre and face radius are right on a single picture; the far arc and the angle are only
+    as wide as what has lit up, so pass :func:`brightest` of some seconds of scanning.
 
     Boundary pixels that sit on the frame's own edge are the crop, not the fan, and are
-    left out of every fit; that is what keeps a clipped sector from pulling the apex
-    toward the frame corners.  Boundary pixels that lie on the far arc are told apart
-    from the radial edges by being off the lines the edges make (:func:`_radial_edge`).
+    left out of every fit.
     """
     mask = sector_mask(gray, threshold)
     h, w = mask.shape
-    left, right = [], []
-    for y in range(h):
-        xs = np.flatnonzero(mask[y])
+    columns = np.flatnonzero(mask.any(axis=0))
+    if len(columns) == 0:
+        raise ValueError("the picture is black")
+    first = mask[:, columns].argmax(axis=0)
+    last = h - 1 - mask[::-1, columns].argmax(axis=0)
+    seen = first > 2
+    x, y, face = _face_arc(np.column_stack([columns, first])[seen].astype(float))
+
+    near = (np.abs(columns - x) < 0.15 * w) & (last < h - 3)
+    bottom = (float(np.median(np.hypot(columns[near] - x, last[near] - y)))
+              if near.sum() >= 10 else None)
+    if bottom is not None and bottom <= face + 5:
+        bottom = None
+
+    angles = []
+    for row in range(h):
+        xs = np.flatnonzero(mask[row])
         if len(xs) < min_run_px:
             continue
         if xs[0] > 2:
-            left.append((xs[0], y))
+            angles.append(math.degrees(math.atan2(x - xs[0], row - y)))
         if xs[-1] < w - 3:
-            right.append((xs[-1], y))
-    if len(left) < 10 or len(right) < 10:
-        raise ValueError("cannot see both radial edges of the fan; the frame is cropped "
-                         "too tightly or the picture is not a sector")
-    a_l, b_l, _ = _radial_edge(np.asarray(left, float))
-    a_r, b_r, _ = _radial_edge(np.asarray(right, float))
-    if abs(a_l - a_r) < 1e-6:
-        raise ValueError("the two edges are parallel; this is not a sector")
-    apex_y = (b_r - b_l) / (a_l - a_r)
-    apex_x = a_l * apex_y + b_l
-    half_fov = math.degrees(math.atan((a_r - a_l) / 2.0))
-    if not (0 < half_fov < 90):
-        raise ValueError(f"implausible half field of view {half_fov:.1f} deg")
-
-    def radius(px: float, py: float) -> float:
-        return math.hypot(px - apex_x, py - apex_y)
-
-    def on_an_edge(px: float, py: float, tol: float = 4.0) -> bool:
-        return min(abs(a_l * py + b_l - px), abs(a_r * py + b_r - px)) <= tol
-
-    # Columns outside the face's chord have a radial edge for their top boundary, not the
-    # arc, and a wide fan on a wide crop has far more of those than of the arc itself.
-    tops = [(c, np.flatnonzero(mask[:, c])[0]) for c in range(w) if mask[:, c].any()]
-    on_arc = [radius(c, y) for c, y in tops if y > 2 and not on_an_edge(c, y)]
-    if len(on_arc) >= 10:
-        face = float(np.median(on_arc))
-    else:
-        # The arc is cut by the frame's top: the nearest tissue to the apex is then on
-        # that cut, which bounds the radius from above. Say so rather than guess.
-        ys, xs = np.nonzero(mask)
-        face = float(np.percentile(np.hypot(xs - apex_x, ys - apex_y), 0.5))
-        if face <= 0:
-            raise ValueError("cannot see the face arc; the frame starts below it")
-
-    bottoms = []
-    for c in range(w):
-        ys = np.flatnonzero(mask[:, c])
-        if ys.size and ys[-1] < h - 3 and not on_an_edge(c, ys[-1]):
-            bottoms.append(radius(c, ys[-1]))
-    bottom = float(np.median(bottoms)) if len(bottoms) >= 10 else None
-    if bottom is not None and bottom <= face + 5:
-        bottom = None
-    return FanGeometry(apex_x=float(apex_x), apex_y=float(apex_y), face_radius_px=face,
-                       half_fov_deg=float(half_fov), bottom_radius_px=bottom)
+            angles.append(math.degrees(math.atan2(xs[-1] - x, row - y)))
+    if len(angles) < 10:
+        raise ValueError("cannot see either side of the fan; the frame is cropped too "
+                         "tightly or the picture is not a sector")
+    return FanGeometry(apex_x=x, apex_y=y, face_radius_px=face,
+                       half_fov_deg=float(np.percentile(angles, 98)), bottom_radius_px=bottom)
 
 
-def mm_per_px_from(geometry: FanGeometry, *, probe_radius_mm: float | None = None,
-                   depth_mm: float | None = None) -> float:
-    """Pin the display scale from one physical length the operator knows.
+def mm_per_px_from(geometry: FanGeometry, *, px_per_cm: float | None = None,
+                   depth_mm: float | None = None, probe_radius_mm: float | None = None,
+                   max_apart: float = 0.08) -> float:
+    """Pin the display scale from the physical lengths the operator knows.
 
-    The face arc's radius in pixels *is* the probe's curvature radius, so a probe radius
-    gives the scale directly; the scanner's depth setting spans face arc to far arc and
-    gives it too, when the far arc is in the frame.  Given both, they are cross-checked
-    and the probe radius wins, because a depth setting is read off a screen and a radius
-    is stamped on the probe.
+    The scanner's depth ticks give it without any fit (``px_per_cm``, counted on the
+    screen), its depth setting from the distance between the two arcs, the probe's
+    curvature radius from the face arc.  The first one given, in this order, sets the
+    scale.  Every other one checks it: a far arc that is still dark, a wrong depth or a
+    wrong fit puts them further than ``max_apart`` from each other, and then no scale is
+    returned.  On the rig, depth and radius are 3 % apart, because the 60 mm are nominal.
     """
-    if probe_radius_mm is None and depth_mm is None:
-        raise ValueError("need probe_radius_mm or depth_mm to pin the scale")
-    from_radius = from_depth = None
+    given = {"depth ticks": px_per_cm, "depth setting": depth_mm, "probe radius": probe_radius_mm}
+    if all(v is None for v in given.values()):
+        raise ValueError("need px_per_cm, depth_mm or probe_radius_mm to pin the scale")
+    for name, value in given.items():
+        if value is not None and value <= 0:
+            raise ValueError(f"the {name} must be positive")
+    scales = {}
+    if px_per_cm is not None:
+        scales["depth ticks"] = 10.0 / px_per_cm
+    if depth_mm is not None and geometry.depth_px is not None:
+        scales["depth setting"] = depth_mm / geometry.depth_px
     if probe_radius_mm is not None:
-        if probe_radius_mm <= 0:
-            raise ValueError("probe_radius_mm must be positive")
-        from_radius = probe_radius_mm / geometry.face_radius_px
-    if depth_mm is not None:
-        if depth_mm <= 0:
-            raise ValueError("depth_mm must be positive")
-        if geometry.depth_px is None:
-            if from_radius is None:
-                raise ValueError("the far arc is not in the frame, so the depth setting "
-                                 "cannot pin the scale; give the probe radius instead")
-        else:
-            from_depth = depth_mm / geometry.depth_px
-    return from_radius if from_radius is not None else float(from_depth)
+        scales["probe radius"] = probe_radius_mm / geometry.face_radius_px
+    if not scales:
+        raise ValueError("the far arc is not in the frame, so the depth setting cannot pin "
+                         "the scale; give the probe radius or the depth ticks instead")
+    (first, scale), *others = scales.items()
+    for name, other in others:
+        if abs(other / scale - 1.0) > max_apart:
+            raise ValueError(f"{scale:.4f} mm per pixel from the {first}, but {other:.4f} from the {name}: "
+                             "part of the sector is still dark, or one of the two lengths is wrong")
+    return scale
 
 
 @dataclass(frozen=True)

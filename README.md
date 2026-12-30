@@ -212,8 +212,8 @@ from the per-episode ledgers by a script.
 <p align="center"><img src="docs/assets/system.png" width="100%" alt="The two workstations, the Zenoh link, and how a move and the arm's pose travel"/></p>
 
 - **WS2 (Jetson)** does all the thinking: grabs the scanner's image, resamples the convex sector
-  into the simulator's 75 × 100 mm window ([too small in both recorded
-  runs](docs/deployment.md#from-a-convex-sector-to-the-atlass-window)), plans once per second and
+  into the simulator's 75 × 100 mm window ([too small in both recorded runs, corrected
+  since](docs/deployment.md#from-a-convex-sector-to-the-atlass-window)), plans once per second and
   guards every step.
 - **WS1 (robot PC)** runs `franka_ros2` and tracks each target pose at 1 kHz.
 - **Two ROS 2 graphs, one link.** Each machine keeps its own domain (15 and 10); a Zenoh bridge

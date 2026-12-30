@@ -5,8 +5,8 @@ import cv2
 import numpy as np
 import pytest
 
-from rus_wm.fan_rectify import (FanGeometry, FanRectifier, LinearWindow, fit_fan,
-                                mm_per_px_from)
+from rus_wm.fan_rectify import (FanGeometry, FanRectifier, LinearWindow, brightest,
+                                fit_fan, mm_per_px_from)
 
 
 def _sector(apex=(400.0, -300.0), face_px=500.0, depth_px=600.0, half_fov=30.0,
@@ -157,3 +157,64 @@ def test_a_wide_fan_with_a_short_face_chord_is_fitted() -> None:
     assert g.face_radius_px == pytest.approx(210.0, rel=0.03)
     assert g.half_fov_deg == pytest.approx(37.0, abs=1.0)
     assert g.bottom_radius_px == pytest.approx(770.0, rel=0.02)
+
+
+# ------------------------------------------------- what spoiled both recorded runs ------
+def _rig_sector() -> np.ndarray:
+    """The rig's own sector (880 x 660 crop, scanner at 10 cm): the face arc has its centre
+    at (439.5, -335) and a radius of 380.9 px, the far arc lies 611 px deeper, and the outer
+    beams are steered outwards, so the two sides cross 73 px below the arc's centre."""
+    yy, xx = np.mgrid[0:660, 0:880].astype(float)
+    r = np.hypot(xx - 439.5, yy + 335.0)
+    side = np.degrees(np.arctan2(np.abs(xx - 439.5), yy + 262.1))
+    return np.where((r >= 380.9) & (r <= 991.9) & (side <= 34.6), 60, 0).astype(np.uint8)
+
+
+def test_a_dark_side_does_not_move_the_fan() -> None:
+    """Both recorded runs got a fan with a face radius of 302 px instead of 380.  The old fit
+    put the centre where the two sides cross: 73 px too low on this scanner, and further off
+    when one side of the probe stands off the phantom.  The face arc is bright in every
+    picture and has its centre in the right place."""
+    img = _rig_sector()
+    yy, xx = np.mgrid[0:660, 0:880]
+    img[(xx < 330 - 0.35 * yy) & (yy > 25)] = 0          # nothing on the left ...
+    img[yy > 420] = 0                                    # ... and nothing deep down
+    g = fit_fan(img)
+    assert g.apex_x == pytest.approx(439.5, abs=0.5)
+    assert g.apex_y == pytest.approx(-335.0, abs=1.0)
+    assert g.face_radius_px == pytest.approx(380.9, abs=1.0)
+
+
+def test_the_brightest_of_many_pictures_shows_the_far_arc_and_both_sides() -> None:
+    whole = _rig_sector()
+    pieces = [np.where((np.arange(880) // 110 == k)[None, :], whole, 0).astype(np.uint8)
+              for k in range(8)]
+    g = fit_fan(brightest(pieces))
+    assert g.depth_px == pytest.approx(611.0, abs=1.5)
+    assert g.half_fov_deg == pytest.approx(31.8, abs=0.4)     # seen from the arc's centre
+    with pytest.raises(ValueError):
+        brightest([])
+
+
+def test_the_marks_and_a_hole_in_the_face_do_not_move_the_arc() -> None:
+    img = _rig_sector()
+    img[:140, 380:440] = 0                                # no contact in the middle of the face
+    cv2.rectangle(img, (775, 2), (792, 16), 230, -1)      # the scanner's orientation mark
+    g = fit_fan(img)
+    assert g.apex_y == pytest.approx(-335.0, abs=2.0)
+    assert g.face_radius_px == pytest.approx(380.9, abs=2.0)
+
+
+def test_lengths_that_contradict_each_other_give_no_scale() -> None:
+    g = FanGeometry(apex_x=439.5, apex_y=-335.0, face_radius_px=380.9, half_fov_deg=31.8,
+                    bottom_radius_px=991.9)
+    assert mm_per_px_from(g, depth_mm=100, probe_radius_mm=60) == pytest.approx(0.1637, abs=1e-4)
+    assert mm_per_px_from(g, px_per_cm=60.9, depth_mm=100, probe_radius_mm=60) == pytest.approx(10 / 60.9)
+    dark = FanGeometry(apex_x=439.5, apex_y=-335.0, face_radius_px=380.9, half_fov_deg=31.8,
+                       bottom_radius_px=900.0)             # the deepest 15 mm gave no echo
+    with pytest.raises(ValueError, match="still dark"):
+        mm_per_px_from(dark, depth_mm=100, probe_radius_mm=60)
+    with pytest.raises(ValueError, match="still dark"):
+        mm_per_px_from(g, px_per_cm=50.0, probe_radius_mm=60)
+    with pytest.raises(ValueError, match="positive"):
+        mm_per_px_from(g, depth_mm=0)

@@ -9,7 +9,7 @@ each is run by hand on the inference PC (WS2) from a sourced terminal with `ROS_
 | `live_watch.py` | One line a second: robot displacement next to image shift, to see whether the picture responds to motion at all. |
 | `demo3_log.py run01` | Logs every inference tick (expected cost, proposed move) and every jog to `demo3_run01.csv`; prints start/end/minimum cost on Ctrl-C. |
 | `auto_cli.py run` | **The one to use for an autonomous run.** `a` starts the console recording and arms the loop; `s 2` / `i 0.5` retune step and interval live; `d` or `q` stops. Whatever stops the loop stops the recording, and both are printed. Each run is one bundle in `~/deepusnav_videos`: `.mp4`, `.json` (config), `.csv` (cost per tick). |
-| `fan_fit.py --probe-radius-mm 60` | Measures the convex probe's sector on the live picture, shows what the encoder would see after resampling into the atlas's linear-array window, and `--apply` sets the running node's rectifier without a restart. Re-run after changing the crop or the scanner depth. |
+| `fan_fit.py --depth-cm 10 --probe-radius-mm 60` | Measures the convex probe's sector on the live picture while the probe moves for 20 s, shows what the encoder would see after resampling into the atlas's linear-array window, and `--apply` sets the running node's rectifier without a restart. Re-run after changing the crop or the scanner depth. |
 | `mark_target.py --note "..."` | Plants the truth: hold the probe over L4 by hand and record the robot's pose there. Every later run is scored against it with the closed-loop metrics. Redo it whenever the phantom moves. |
 | `plot_run.py <run.csv> --out DIR` | Draws one run: the probe's path in the skin plane and its distance to L4 per step, in the plane and along the spine. PNG and PDF. |
 | `evaluate.py` | Scores every run in `recordings/` with `deepusnav.envs.protocol`'s metrics and writes `results.csv` / `results.md`; `auto_cli.py` runs it when a run ends. Atlas and world-model runs are scored the same way, against the planted target. |
@@ -223,12 +223,13 @@ the fan's outer beams -- which is why this is a measurement to run, not a fix to
 
 To set it up, with the launch running and the probe on the phantom:
 
-    python fan_fit.py --probe-radius-mm <R>        # R stamped on the probe / data sheet
-    python fan_fit.py --depth-cm <D> --apply       # or the scanner's depth readout
+    python fan_fit.py --depth-cm <D> --probe-radius-mm <R> --apply    # the scanner's depth
+                                                   # readout; R is stamped on the probe
 
-It fits the fan on the frame the node receives, pins millimetres per pixel from the one
-length you gave it (both, and it cross-checks), writes `overlay.png` (the fit and the
-window drawn on the frame) and `rectified.png` (what the encoder gets) under
+It collects the brightest value of every pixel for 20 s while you move the probe, fits the
+fan on that picture, pins millimetres per pixel from the depth and refuses it when the
+radius contradicts it, writes `overlay.png` (the fit and the window drawn on the brightest
+picture) and `rectified.png` (what the encoder gets) under
 `recordings/fan_fit/`, and `--apply` pushes the numbers to the running node. The
 status line then reads `rectified 87%` -- the percentage is how much of the window the
 sector actually fills. `RAW FAN (rectifier unset)` means the fit has not been done; the
