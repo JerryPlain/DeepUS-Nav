@@ -1,0 +1,31 @@
+% The look of a figure in a paper: one typeface for words and formulas (STIX Two), one size for the words, thin lines, four colours.
+\documentclass{article}
+\usepackage{amsmath,tikz,unicode-math}
+\usetikzlibrary{arrows.meta,calc}
+\setmainfont{STIXTwoText-Regular.otf}[BoldFont=STIXTwoText-SemiBold.otf, ItalicFont=STIXTwoText-Italic.otf]
+\setmathfont{STIXTwoMath-Regular.otf}
+\definecolor{paper}{HTML}{FFFFFF}\definecolor{ink}{HTML}{1A1A1A}\definecolor{soft}{HTML}{5F656B}\definecolor{line}{HTML}{B9BEC4}\definecolor{plate}{HTML}{F6F7F9}
+\definecolor{blue}{HTML}{2C66A8}\definecolor{red}{HTML}{C0392F}\definecolor{amber}{HTML}{D98E04}\definecolor{green}{HTML}{17705F}
+\everymath{\medmuskip=2.4mu\thickmuskip=3.2mu\thinmuskip=1.6mu}
+\newsavebox\drawing
+\newenvironment{paperfigure}{\begin{lrbox}{\drawing}\begin{tikzpicture}}{\end{tikzpicture}\end{lrbox}%
+  \pagewidth=\dimexpr\wd\drawing+2pt\relax \pageheight=\dimexpr\ht\drawing+\dp\drawing+2pt\relax
+  \hoffset=-1in \voffset=-1in \shipout\vbox{\kern1pt\hbox{\kern1pt\usebox\drawing}}}
+\newcommand{\size}{\fontsize{7.6}{9.4}\selectfont}
+\newcommand{\ticks}{\fontsize{7}{8.4}\selectfont}
+\tikzset{
+  every picture/.style={color=ink, line width=0.45pt, >={Stealth[length=1.5mm, width=1.1mm]}},
+  every node/.style={inner sep=0pt, outer sep=0pt, font=\size},
+  word/.style={anchor=base}, left word/.style={anchor=base west}, right word/.style={anchor=base east},
+  tick/.style={font=\ticks, text=soft},
+  panel/.style={anchor=base west},
+  block/.style={draw=ink, line width=0.5pt, fill=white},
+  wire/.style={draw=ink, line width=0.6pt, ->},
+  axis/.style={draw=ink, line width=0.4pt},
+  leader/.style={draw=soft, line width=0.35pt},
+  dotted help/.style={draw=soft, line width=0.4pt, dash pattern=on 1.2pt off 1pt},
+  curve/.style={line width=1pt, line join=round, line cap=round},
+}
+\newcommand{\panel}[1]{\textbf{(#1)}\enspace}
+\newcommand{\tight}{\medmuskip=2.2mu\thickmuskip=3mu\thinmuskip=1.4mu}
+\newcommand{\spot}[2]{\filldraw[draw=white, line width=0.5pt, fill=#2] (#1) circle[radius=0.75mm];}

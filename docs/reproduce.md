@@ -10,15 +10,14 @@ Every reported number is recomputed from the per-episode ledgers in `results/`:
 ```bash
 python scripts/report/comparison_table.py --out results/tables/comparison
 python scripts/report/full_results.py     --out results/tables/full_results
-python scripts/report/plot_results.py     --out docs/assets/results
+python scripts/report/plot_results.py     --out results/figures/distance_over_steps
 python scripts/report/plot_real_robot.py  --out docs/assets/real_robot
-python scripts/report/plot_atlas.py       --out docs/assets/atlas
 python scripts/report/plot_system.py      --out docs/assets/system
 ```
 
-The figures come in two styles. The plots of the README use `style/readme.py` and are set in Source
-Serif 4, which lies in `style/fonts` with its licence. The overview figure and the figures of the
-documentation use `style/style.py`.
+The pipeline figure and the results figure of the README are typeset with LaTeX by
+`python scripts/paper_figures/draw.py`. The other plots use `style/readme.py` with Source Serif 4, which
+lies in `style/fonts` with its licence, or `style/style.py`.
 
 ## 2 · A closed-loop run (GPU)
 
@@ -50,13 +49,13 @@ python scripts/report/record_episode.py --record-dir results/episodes --only s09
 
 The recording also keeps the atlas's 32 hypotheses and their weights at every step.
 
-The cost maps (the README's *Image similarity and distance to L4*) render a grid of probe positions over the
+The cost maps (the README's results, part (a)) render a grid of probe positions over the
 same patient's back and score each frame with both controllers' costs; every finished row is kept
 in the cache, so a stopped run resumes (about 900 frames: minutes on a GPU, about an hour on CPU):
 
 ```bash
 python scripts/report/plot_cost_maps.py --patient s0940 --device cuda \
-    --cache results/analysis/cost_maps_s0940.npz --out docs/assets/cost_maps
+    --cache results/analysis/cost_maps_s0940.npz --out results/figures/cost_maps
 ```
 
 ## 3 · The full pipeline

@@ -2,7 +2,7 @@
 """Where each controller's cost puts the target, over one test patient's back.
 
     PYTHONPATH=third_party/vjepa2:src:. python scripts/report/plot_cost_maps.py --patient s0940 \\
-        --device cuda --cache results/analysis/cost_maps_s0940.npz --out docs/assets/cost_maps
+        --device cuda --cache results/analysis/cost_maps_s0940.npz --out results/figures/cost_maps
 
 A grid of probe positions over the patient's lumbar back, every one at the goal's in-plane angle.
 At each, the simulator renders the frame (fixed imaging parameters, as in
@@ -248,7 +248,7 @@ def main() -> None:
     ap.add_argument("--cranial-mm", type=float, default=120.0)
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--cache", type=Path, default=Path("results/analysis/cost_maps_s0940.npz"))
-    ap.add_argument("--out", type=Path, default=Path("docs/assets/cost_maps"))
+    ap.add_argument("--out", type=Path, default=Path("results/figures/cost_maps"))
     ap.add_argument("--plot-only", action="store_true")
     args = ap.parse_args()
     if not args.plot_only:

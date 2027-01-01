@@ -1,6 +1,6 @@
-"""The results figure of the README: world model against atlas on the 83 test patients.
+"""Distance to L4 over the steps: world model against atlas on the 83 test patients.
 
-    python scripts/report/plot_results.py --out docs/assets/results
+    python scripts/report/plot_results.py --out results/figures/distance_over_steps
 
 The distance to the L4 goal over the 80 steps: for each controller, the median over patients
 of each patient's median trace, with the interquartile range across patients as a band;
@@ -8,7 +8,8 @@ oracle geometry, random actions and standing still as medians for reference. The
 model's closest approach and both controllers' last values are written on the plot.
 
 Every trace is read from the per-episode ledgers of the main table (`comparison_table.py`),
-so the figure and the README agree. Style: `style/readme.py`.
+so the figure and the README agree. Part (b) of the results figure in the README shows the
+same curves. Style: `style/readme.py`.
 """
 from __future__ import annotations
 
@@ -49,7 +50,7 @@ def traces(path: str, policy: str) -> np.ndarray:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__,
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--out", type=Path, default=Path("docs/assets/results"))
+    ap.add_argument("--out", type=Path, default=Path("results/figures/distance_over_steps"))
     args = ap.parse_args()
 
     import matplotlib.pyplot as plt

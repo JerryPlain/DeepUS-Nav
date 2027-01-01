@@ -2,17 +2,17 @@
 
 Text is Source Serif 4, vendored in ``style/fonts`` under the SIL Open Font License
 (``style/fonts/OFL.txt``), so no font has to be installed. Figures are 8.4 in wide and saved
-at 220 dpi, about 2.2x the ~830 px README column, as PNG (shown) and PDF. The overview figure
-and the figures of the documentation use ``style.style`` and its Computer Modern.
+at 220 dpi, about 2.2x the ~830 px README column, as PNG (shown) and PDF. The figures of the
+documentation use ``style.style`` and its Computer Modern, and the pipeline and the results figure
+are typeset with LaTeX (``scripts/paper_figures``).
 
     from style.readme import C, W, apply, save
     apply()
     fig, ax = plt.subplots(figsize=(W, 3.9))
-    save(fig, "docs/assets/results")          # -> results.png + results.pdf
+    save(fig, "docs/assets/real_robot")       # -> real_robot.png + real_robot.pdf
 
 The diagram helpers (``canvas``, ``panel``, ``box``, ``arrow``, ``note``) draw on a 100-wide
-canvas in the visual language of the overview figure: a pastel panel per part with a
-coloured title, white boxes with coloured borders.
+canvas: a pastel panel per part with a coloured title, white boxes with coloured borders.
 """
 from __future__ import annotations
 

@@ -25,7 +25,7 @@ SCRIPTS = sorted(p for p in ROOT.glob("scripts/*/*.py") if not p.name.startswith
 
 #: Grouping is the point of the directory layout, so an ungrouped script is a bug in the
 #: layout rather than in the script.
-GROUPS = {"atlas", "data", "train", "experiments", "renderer", "report"}
+GROUPS = {"atlas", "data", "train", "experiments", "paper_figures", "renderer", "report"}
 
 
 def test_there_are_scripts_to_check():

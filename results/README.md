@@ -38,8 +38,8 @@ python scripts/report/metrics_def.py       # what each metric means
 ```
 
 `scripts/report/axis_table.py` documents the command for `test/axis_table.md` in its
-header. The README figures come from `scripts/report/plot_results.py`, `plot_overview.py`
-and `plot_real_robot.py`.
+header. The results figure of the README is drawn by `scripts/paper_figures/draw.py`.
+`scripts/report/plot_results.py` computes its distance curves, and `plot_cost_maps.py` computes its cost maps.
 
 ## How the numbers are counted
 

@@ -1,0 +1,50 @@
+% DeepUS-Nav, the results: the two costs over one back, the distance to L4, where the probe ends, and the runs on the real robot.
+\input{paper.tex}
+\input{numbers.tex}
+\definecolor{gold}{HTML}{C98A12}
+\tikzset{title/.style={anchor=base west, font=\fontsize{8.4}{10}\selectfont\bfseries}}
+\newcommand{\goalstar}[1]{\node[text=white, font=\fontsize{14}{14}\selectfont] at #1 {$\bigstar$}; \node[text=ink, font=\fontsize{10.5}{10.5}\selectfont] at #1 {$\bigstar$};}
+\newcommand{\paths}{\draw[white, line width=2.1pt, line join=round] plot coordinates {\lyingWorld}; \draw[white, line width=2.1pt, line join=round] plot coordinates {\lyingAtlas}; \draw[red, curve] plot coordinates {\lyingWorld}; \draw[blue, curve] plot coordinates {\lyingAtlas};}
+\newcommand{\costmap}[5]{\foreach \l/\r/\b/\t in \lyingBox {\pgfmathsetmacro{\u}{3.25/(\r-\l)}
+  \node[anchor=south west] at (#1,5.6) {\includegraphics[width=3.25cm]{pictures/lying_#2.png}};
+  \begin{scope}[shift={({#1-\l*\u},{5.6+\t*\u})}, x=\u cm, y=\u cm] \clip (\l,-\t) rectangle (\r,-\b); #5 \goalstar{(0,0)} \end{scope}}
+  \node[left word] at (#1,7.95) {#3}; \node[left word] at (#1,5.24) {#4};}
+\begin{document}
+\begin{paperfigure}
+\useasboundingbox (0,0) rectangle (17.8,8.7);
+% ------------------------------------------------------------------ the costs
+\node[title] at (0,8.4) {(a) What the controllers minimise on one back};
+\costmap{0}{true}{true distance to L4}{dark = near}{}
+\costmap{3.5}{wm}{\textcolor{red}{world model}}{rank correlation 0.36}{\begin{scope}\paths\end{scope}}
+\costmap{7.0}{atlas}{\textcolor{blue}{Representative Atlas}}{rank correlation 0.66}{\paths}
+% ------------------------------------------------------------------ the distance over the steps
+\node[title] at (11.1,8.4) {(b) Distance to L4, 83 test patients};
+\begin{scope}[shift={(11.75,5.6)}, x=0.0655cm, y=0.0295cm]
+  \fill[red, opacity=0.13] plot coordinates {\bandWorld} -- cycle; \fill[blue, opacity=0.14] plot coordinates {\bandAtlas} -- cycle;
+  \draw[soft, line width=0.6pt, dash pattern=on 2.4pt off 1.6pt] plot coordinates {\traceRandom}; \draw[soft, line width=0.6pt, dash pattern=on 0.8pt off 1.2pt] plot coordinates {\traceOracle};
+  \draw[red, curve] plot coordinates {\traceWorld}; \draw[blue, curve] plot coordinates {\traceAtlas};
+  \draw[axis] (0,80) -- (0,0) -- (80,0); \foreach \y in {0,40,80} {\draw[axis] (0,\y) -- ++(-0.9,0); \node[tick, anchor=east] at (-1.8,\y) {\y};} \foreach \x in {0,40,80} {\draw[axis] (\x,0) -- ++(0,-2); \node[tick, anchor=base] at (\x,-11.5) {\x};}
+  \node[left word, soft] at (6,64) {random moves}; \node[left word, soft] at (17,6) {told the goal};
+  \node[left word, red] at (81.5,46) {48\,mm}; \node[left word, blue] at (81.5,31) {35\,mm}; \node[word, soft] at (60,-11.5) {\ticks step};
+\end{scope}
+% ------------------------------------------------------------------ where the probe ends
+\node[title] at (0,4.45) {(c) Where the probe ends, 249 episodes};
+\newcommand{\stops}[6]{\begin{scope}[shift={(4.9,#1)}, x=1.3cm, y=0.0085cm]
+  \fill[gold!16] (-0.5,-95) rectangle (0.5,95); \foreach \x in {-1.5,-0.5,0.5,1.5,2.5} \draw[line, line width=0.3pt] (\x,-95) -- (\x,95);
+  \foreach \x/\y in #3 \fill[soft, opacity=0.5] (\x,\y) circle[radius=0.34mm]; \foreach \x/\y in #4 \fill[#2, opacity=0.8] (\x,\y) circle[radius=0.34mm];
+  \end{scope} \node[left word, #2] at (0,#1+0.08) {#5}; \node[left word, #2] at (0,#1-0.3) {#6};}
+\stops{3.3}{red}{\stopWorldBad}{\stopWorldGood}{world model}{30.9\,\% on L4}
+\stops{1.45}{blue}{\stopAtlasBad}{\stopAtlasGood}{atlas}{62.7\,\% on L4}
+\foreach \x/\t in {-1/L5,0/L4,1/L3,2/L2} \node[tick, anchor=base] at ({4.9+1.3*\x},0.22) {\t};
+% ------------------------------------------------------------------ on the real robot
+\node[title] at (9.3,4.45) {(d) One run each on the real robot};
+\node[anchor=south west] at (9.3,0.45) {\includegraphics[height=3.7cm]{pictures/photo.jpg}};
+\begin{scope}[shift={(13.75,1.35)}, x=0.0375cm, y=0.0145cm]
+  \draw[gold, line width=0.8pt] (0,0) -- (104,0); \node[left word, text=gold] at (1,7) {L4};
+  \draw[red, curve] plot coordinates {\realWorld}; \draw[blue, curve] plot coordinates {\realAtlas};
+  \draw[axis] (0,190) -- (0,-45) -- (104,-45); \foreach \y in {0,100} {\draw[axis] (0,\y) -- ++(-1.6,0); \node[tick, anchor=east] at (-3,\y) {\y};}
+  \foreach \x in {0,50,100} {\draw[axis] (\x,-45) -- ++(0,-4); \node[tick, anchor=base] at (\x,-68) {\x};} \node[word, soft] at (75,-68) {\ticks seconds};
+  \node[left word, soft] at (4,183) {\ticks mm before L4}; \node[left word, red] at (55,125) {world model}; \node[left word, blue] at (40,45) {atlas};
+\end{scope}
+\end{paperfigure}
+\end{document}

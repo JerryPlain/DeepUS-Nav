@@ -12,7 +12,9 @@ constraint, on the same frozen encoder and the same planner:
   frame, by retrieving training frames whose positions are known, and moves that position
   estimate toward the population L4 target.
 
-<p align="center"><img src="assets/overview.png" width="100%" alt="The two representations"/></p>
+<p align="center"><img src="assets/pipeline.png" width="100%" alt="Pipeline of both controllers: the atlas is built once from simulated images of training patients, and at every step both controllers score the same 300 moves with their own cost"/></p>
+
+<sub>(a) The atlas is built once from the training patients. (b) One step of both controllers, with the formulas that this page explains. The [README](../README.md#method) describes every part of the figure.</sub>
 
 ## 1 · The simulated task
 
