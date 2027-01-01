@@ -33,13 +33,13 @@ The project compares two ways to choose the next move. A **world model** predict
 looks for images that resemble L4. The **Representative Atlas**, the method of this project, estimates where on the spine
 the probe is. It looks up similar images of other patients, for which the position on the spine is known.
 
-- **The atlas finds the right vertebra more often.** In simulation with 83 new patients, the probe ends at L4 in 62.7 % of the
-  episodes with the atlas and in 30.9 % with the world model.
-- **It also ends closer to L4**, 37.5 mm away instead of 49.5 mm, and plans a step 4.6 times faster.
-- **Both controllers ran on a real robot without retraining**, with a live scanner and a phantom of the lumbar spine. The atlas
+- In simulation with 83 new patients, the probe ends at the right vertebra in 62.7 % of
+  the episodes with the atlas and in 30.9 % with the world model.
+- With the atlas, the probe also ends closer to L4 (37.5 mm away instead of 49.5 mm), and planning a step is 4.6 times faster.
+- Both controllers also ran on a real robot without retraining, with a live scanner and a phantom of the lumbar spine. The atlas
   moved the probe from 70 mm before L4 to 23 mm beyond it, and the world model moved it away from L4. Stopping at L4 on real
   images is [still open](real_robot/runs/atlas/README.md).
-- **The dataset is public.** It was simulated from the CT scans of 417 patients and contains 8.76 million moves with the images
+- The dataset is public. It was simulated from the CT scans of 417 patients and contains 8.76 million moves with the images
   before and after each of them.
 
 ## Motivation
@@ -237,11 +237,11 @@ called Reach30, Final error and At target level.
 
 </details>
 
-- **Both controllers bring the probe into the region around L4, but they differ in where it ends.** With the world model, it ends on the
+- Both controllers bring the probe into the region around L4, but they differ in where it ends. With the world model, it ends on the
   right vertebra about as often as with random moves (30.9 % and 28.1 %).
-- **Neither controller stays at its closest point.** The median distance rises again after about 20 to 30 steps, with the world model
+- Neither controller stays at its closest point. The median distance rises again after about 20 to 30 steps, with the world model
   almost to its value at the start.
-- **The atlas aims at the average position of L4.** Its remaining error along the spine (14.2 mm) is about as large as the variation of L4
+- The atlas aims at the average position of L4. Its remaining error along the spine (14.2 mm) is about as large as the variation of L4
   between patients (15.2 mm, standard deviation), so it can hardly become smaller with this target. Neither controller corrects
   the error to the side.
 
@@ -269,13 +269,13 @@ Videos of the arm and the live image side by side (10×): [Representative Atlas]
 
 Each ablation changes one part of a controller. Most of them use the 42 validation patients, so the values differ from the main table.
 
-- **The atlas depends on its stored positions and on the robot's own motion.** When the stored positions are shuffled between the images, L4
+- The atlas depends on its stored positions and on the robot's own motion. When the stored positions are shuffled between the images, L4
   is in the final image in 7.1 % of the episodes instead of 63.5 %. When the shifts that follow from the robot's motion are shuffled,
   dwell@30 falls from 73.8 to 42.1 %.
-- **The world model is limited by its cost.** Another encoder, a plan of three moves instead of one, or the patient's own L4 image as the goal
+- The world model is limited by its cost, which only measures how similar an image is to L4. Another encoder, a plan of three moves instead of one, or the patient's own L4 image as the goal
   brought no clear improvement. When the model was also trained to predict the position of the probe, dwell@30 rose from 57.9 to 77.8 %
   with the same cost.
-- **Combining both is a trade-off.** If the world model takes over close to L4, dwell@30 rises from 78.3 to 85.1 %, but the probe ends farther
+- Combining both controllers has advantages and disadvantages. If the world model takes over close to L4, dwell@30 rises from 78.3 to 85.1 %, but the probe ends farther
   away from L4 and less often on the right vertebra.
 
 <details>
